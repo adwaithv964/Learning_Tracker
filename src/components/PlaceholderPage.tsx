@@ -1,3 +1,6 @@
+import { BookOpen } from 'lucide-react';
+import { Card, EmptyState } from './ui';
+
 interface PlaceholderPageProps {
   title: string;
   description: string;
@@ -6,12 +9,12 @@ interface PlaceholderPageProps {
 export function PlaceholderPage({ title, description }: PlaceholderPageProps) {
   return (
     <section aria-labelledby="page-heading" className="space-y-4">
-      <h1 id="page-heading" className="text-[20px] font-semibold leading-tight">
+      <h1 id="page-heading" className="text-lg font-semibold leading-tight text-text">
         {title}
       </h1>
-      <div className="bg-surface border border-border rounded-[12px] p-4">
-        <p className="text-[14px] text-text-muted">{description}</p>
-      </div>
+      <Card padding="none">
+        <EmptyState icon={BookOpen} message={description} />
+      </Card>
     </section>
   );
 }

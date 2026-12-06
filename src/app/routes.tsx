@@ -6,6 +6,7 @@ import { PlanPage } from '../features/plan/PlanPage';
 import { ResourcesPage } from '../features/resources/ResourcesPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { UiShowcasePage } from '../features/dev/UiShowcasePage';
 
 export function AppRoutes() {
   return (
@@ -18,6 +19,7 @@ export function AppRoutes() {
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/stats" element={<StatsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        {import.meta.env.DEV ? <Route path="/dev/ui" element={<UiShowcasePage />} /> : null}
         <Route path="*" element={<Navigate to="/today" replace />} />
       </Route>
     </Routes>

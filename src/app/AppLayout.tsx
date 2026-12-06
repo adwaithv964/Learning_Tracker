@@ -10,15 +10,16 @@ import {
   Settings,
   Sun,
 } from 'lucide-react';
+import { AppBar, BottomNav, IconButton, Sidebar, type NavItem } from '../components/ui';
 import { applyTheme, getStoredTheme, saveTheme, toggleThemeValue, type Theme } from '../lib/theme';
 
-const NAV_ITEMS = [
+const NAV_ITEMS: readonly NavItem[] = [
   { to: '/today', label: 'Today', icon: CheckSquare },
   { to: '/plan', label: 'Plan', icon: CalendarPlus },
   { to: '/resources', label: 'Resources', icon: BookOpen },
   { to: '/review', label: 'Review', icon: RotateCw },
   { to: '/stats', label: 'Stats', icon: BarChart3 },
-] as const;
+];
 
 export function AppLayout() {
   const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
@@ -33,64 +34,72 @@ export function AppLayout() {
     saveTheme(next);
   };
 
+  const themeLabel = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+  const ThemeIcon = theme === 'light' ? Moon : Sun;
+
   return (
-    <div className="min-h-screen bg-bg text-text flex flex-col">
-      <header className="sticky top-0 z-20 bg-surface border-b border-border">
-        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
-          <span className="text-base font-semibold tracking-tight">LearnFlow</span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[10px] text-text-muted hover:text-text hover:bg-bg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {theme === 'light' ? (
-                <Moon size={20} strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Sun size={20} strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
+    <div className="min-h-screen bg-bg text-text flex">
+      <Sidebar
+        brand="LearnFlow"
+        items={NAV_ITEMS}
+        footer={
+          <>
             <NavLink
               to="/settings"
-              aria-label="Settings"
               className={({ isActive }) =>
-                `min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[10px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  isActive ? 'text-accent bg-bg' : 'text-text-muted hover:text-text hover:bg-bg'
+                `min-h-[44px] px-3 rounded-input flex items-center gap-3 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  isActive
+                    ? 'bg-bg text-accent border border-border'
+                    : 'text-text-muted border border-transparent hover:text-text hover:bg-bg'
                 }`
               }
             >
               <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+              <span>Settings</span>
             </NavLink>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 pt-4 pb-24">
-        <Outlet />
-      </main>
-
-      <nav
-        aria-label="Primary navigation"
-        className="fixed bottom-0 inset-x-0 z-20 bg-surface border-t border-border pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="max-w-4xl mx-auto grid grid-cols-5">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `min-h-[52px] py-1.5 flex flex-col items-center justify-center gap-1 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
-                  isActive ? 'text-accent' : 'text-text-muted hover:text-text'
-                }`
-              }
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={themeLabel}
+              className="w-full min-h-[44px] px-3 rounded-input flex items-center gap-3 text-sm font-medium text-text-muted hover:text-text hover:bg-bg transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-              <span className="truncate max-w-full px-1">{label}</span>
-            </NavLink>
-          ))}
-        </div>
-      </nav>
+              <ThemeIcon size={20} strokeWidth={1.75} aria-hidden="true" />
+              <span>{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
+            </button>
+          </>
+        }
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <AppBar
+          title="LearnFlow"
+          className="lg:hidden"
+          actions={
+            <>
+              <IconButton label={themeLabel} onClick={handleToggleTheme}>
+                <ThemeIcon size={20} strokeWidth={1.75} aria-hidden="true" />
+              </IconButton>
+              <NavLink
+                to="/settings"
+                aria-label="Settings"
+                className={({ isActive }) =>
+                  `min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-input transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    isActive ? 'text-accent bg-bg' : 'text-text-muted hover:text-text hover:bg-bg'
+                  }`
+                }
+              >
+                <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+              </NavLink>
+            </>
+          }
+        />
+
+        <main className="flex-1 w-full max-w-[960px] mx-auto px-4 pt-4 pb-24 lg:py-6">
+          <Outlet />
+        </main>
+
+        <BottomNav items={NAV_ITEMS} />
+      </div>
     </div>
   );
 }

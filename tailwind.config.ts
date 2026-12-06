@@ -5,6 +5,21 @@ const config: Config = {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+      },
+      fontSize: {
+        xs: ['0.75rem', { lineHeight: '1.125rem' }], // 12px
+        sm: ['0.875rem', { lineHeight: '1.25rem' }], // 14px
+        base: ['1rem', { lineHeight: '1.5rem' }], // 16px
+        lg: ['1.25rem', { lineHeight: '1.75rem' }], // 20px
+        xl: ['1.75rem', { lineHeight: '2.25rem' }], // 28px
+      },
+      borderRadius: {
+        card: '12px',
+        input: '10px',
+        pill: '999px',
+      },
       colors: {
         bg: 'var(--color-bg)',
         surface: 'var(--color-surface)',
@@ -15,6 +30,11 @@ const config: Config = {
         'accent-fg': 'var(--color-accent-fg)',
         success: 'var(--color-success)',
         danger: 'var(--color-danger)',
+        'danger-fg': 'var(--color-danger-fg)',
+      },
+      transitionDuration: {
+        150: '150ms',
+        200: '200ms',
       },
     },
   },
