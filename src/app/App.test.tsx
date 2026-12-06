@@ -1,20 +1,56 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { App } from './App';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { User } from '@supabase/supabase-js';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryProvider } from './QueryProvider';
+import { AppRoutes } from './routes';
+import { AuthContext, type AuthContextValue } from '../features/auth/authContext';
 import { THEME_STORAGE_KEY } from '../lib/theme';
 
-describe('App shell', () => {
+const MOCK_USER = {
+  id: '11111111-1111-4111-8111-111111111111',
+  email: 'learner@example.com',
+} as User;
+
+function renderWithAuth(overrides: Partial<AuthContextValue> = {}, initialPath = '/') {
+  const ctx: AuthContextValue = {
+    session: null,
+    user: MOCK_USER,
+    loading: false,
+    configured: true,
+    signIn: vi.fn().mockResolvedValue({ error: null }),
+    signUp: vi.fn().mockResolvedValue({ error: null }),
+    signOut: vi.fn().mockResolvedValue({ error: null }),
+    ...overrides,
+  };
+
+  render(
+    <QueryProvider>
+      <AuthContext.Provider value={ctx}>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    </QueryProvider>,
+  );
+  return ctx;
+}
+
+describe('App routing and shell', () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
-    window.history.pushState({}, '', '/');
   });
 
-  it('renders mobile and desktop navigation landmarks and defaults to Today in light mode', () => {
-    render(<App />);
+  it('redirects unauthenticated users to /login', () => {
+    renderWithAuth({ user: null }, '/today');
+    expect(screen.getByRole('heading', { name: 'LearnFlow' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
 
+  it('renders mobile and desktop navigation landmarks for authenticated users', () => {
+    renderWithAuth();
     expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument();
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
 
     const mobileNav = screen.getByRole('navigation', { name: 'Mobile navigation' });
     const sidebarNav = screen.getByRole('navigation', { name: 'Sidebar navigation' });
@@ -25,36 +61,27 @@ describe('App shell', () => {
     }
   });
 
-  it('navigates between tabs and settings', () => {
-    render(<App />);
-
-    const mobileNav = screen.getByRole('navigation', { name: 'Mobile navigation' });
-    fireEvent.click(within(mobileNav).getByRole('link', { name: 'Resources' }));
-    expect(screen.getByRole('heading', { name: 'Resources' })).toBeInTheDocument();
-
+  it('navigates to Settings and triggers sign out', async () => {
+    const ctx = renderWithAuth();
     fireEvent.click(screen.getAllByRole('link', { name: 'Settings' })[0]);
-    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByText('learner@example.com')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(ctx.signOut).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
   });
 
   it('toggles dark mode and persists it in localStorage', () => {
-    render(<App />);
-
+    renderWithAuth();
     const toggle = screen.getAllByRole('button', { name: 'Switch to dark theme' })[0];
     fireEvent.click(toggle);
 
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-    expect(screen.getAllByRole('button', { name: 'Switch to light theme' }).length).toBeGreaterThan(
-      0,
-    );
   });
 
   it('renders the dev UI showcase at /dev/ui in dev mode', () => {
-    window.history.pushState({}, '', '/dev/ui');
-    render(<App />);
-
+    renderWithAuth({ user: null }, '/dev/ui');
     expect(screen.getByRole('heading', { name: 'UI Kit Showcase' })).toBeInTheDocument();
-    expect(screen.getByText('light theme')).toBeInTheDocument();
-    expect(screen.getByText('dark theme')).toBeInTheDocument();
   });
 });

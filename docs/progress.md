@@ -1,7 +1,7 @@
 # Build progress (run in this order, one at a time, with the next skill)
 - [x] 0  Read the docs and summarise (Prompt 0)
 - [x] 1  Scaffold the app (Prompt 1)
-- [ ] 1B Design system and UI kit (Prompt 1B in prompts.md)
+- [x] 1B Design system and UI kit (Prompt 1B in prompts.md)
 - [ ] 2  Database and auth (Prompt 2)
 - [ ] 3  Typed data layer (Prompt 3)
 - [ ] 4  Resources checklist (Prompt 4)
