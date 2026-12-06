@@ -4,7 +4,7 @@
 - [x] 1B Design system and UI kit (Prompt 1B in prompts.md)
 - [x] 2  Database and auth (Prompt 2)
 - [x] 3  Typed data layer (Prompt 3)
-- [ ] 4  Resources checklist (Prompt 4)
+- [x] 4  Resources checklist (Prompt 4)
 - [ ] 5  Daily plan, nightly review, carry-over (Prompt 5)
 - [ ] 6  Today screen and Pomodoro (Prompt 6)
 - [ ] 7  Diary and spaced repetition (Prompt 7)

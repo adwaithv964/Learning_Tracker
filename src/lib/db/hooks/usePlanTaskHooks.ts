@@ -7,12 +7,14 @@ import {
   type UpsertDailyPlanInput,
 } from '../dailyPlans';
 import { dbKeys } from '../queryKeys';
+import type { CarryOverPlan } from '../../logic/carryover';
 import {
   createTask,
   createTasksBulk,
   deleteTask,
   listTasksByDate,
   listTasksInRange,
+  markTasksMoved,
   updateTask,
   type CreateTaskInput,
   type UpdateTaskInput,
@@ -92,6 +94,24 @@ export function useDeleteTask(userId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteTask(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['tasks', userId] });
+      void qc.invalidateQueries({ queryKey: ['v_daily_stats', userId] });
+    },
+  });
+}
+
+export function useCarryOverTasks(userId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (plan: CarryOverPlan) => {
+      if (plan.toCreate.length > 0) {
+        await createTasksBulk(userId, plan.toCreate);
+      }
+      if (plan.originalIdsToMarkMoved.length > 0) {
+        await markTasksMoved(plan.originalIdsToMarkMoved);
+      }
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['tasks', userId] });
       void qc.invalidateQueries({ queryKey: ['v_daily_stats', userId] });

@@ -7,6 +7,7 @@ import { StatsPage } from '../features/dashboard/StatsPage';
 import { PlanPage } from '../features/plan/PlanPage';
 import { ResourcesPage } from '../features/resources/ResourcesPage';
 import { ReviewPage } from '../features/review/ReviewPage';
+import { NightlyReviewPage } from '../features/diary/NightlyReviewPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { UiShowcasePage } from '../features/dev/UiShowcasePage';
 
@@ -24,6 +25,7 @@ export function AppRoutes() {
           <Route path="/" element={<Navigate to="/today" replace />} />
           <Route path="/today" element={<TodayPage />} />
           <Route path="/plan" element={<PlanPage />} />
+          <Route path="/nightly-review" element={<NightlyReviewPage />} />
           <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/stats" element={<StatsPage />} />

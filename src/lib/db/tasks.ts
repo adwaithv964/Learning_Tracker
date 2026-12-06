@@ -113,6 +113,13 @@ export async function updateTask(id: string, input: UpdateTaskInput): Promise<Ta
   return parseRow(taskSchema, data);
 }
 
+export async function markTasksMoved(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const client = getSupabaseClient();
+  const { error } = await client.from('tasks').update({ status: 'moved' }).in('id', ids);
+  if (error) throw normalizeDbError(error);
+}
+
 export async function deleteTask(id: string): Promise<void> {
   const client = getSupabaseClient();
   const { error } = await client.from('tasks').delete().eq('id', id);
