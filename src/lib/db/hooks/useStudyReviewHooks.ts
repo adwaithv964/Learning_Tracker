@@ -14,10 +14,19 @@ import { createReviewLog, listReviewLogsInRange, type CreateReviewLogInput } fro
 import {
   createStudySession,
   deleteStudySession,
+  listAllStudySessions,
   listSessionsByDate,
   listSessionsInRange,
   type CreateStudySessionInput,
 } from '../studySessions';
+
+export function useAllStudySessions(userId: string | undefined) {
+  return useQuery({
+    queryKey: dbKeys.sessionsAll(userId ?? ''),
+    queryFn: () => listAllStudySessions(userId!),
+    enabled: Boolean(userId),
+  });
+}
 
 export function useSessionsByDate(userId: string | undefined, sessionDate: IsoDate) {
   return useQuery({

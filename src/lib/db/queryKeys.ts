@@ -15,6 +15,7 @@ export const dbKeys = {
     ['tasks', userId, 'range', fromDate, toDate] as const,
   sessionsByDate: (userId: string, sessionDate: IsoDate) =>
     ['study_sessions', userId, sessionDate] as const,
+  sessionsAll: (userId: string) => ['study_sessions', userId, 'all'] as const,
   sessionsRange: (userId: string, fromDate: IsoDate, toDate: IsoDate) =>
     ['study_sessions', userId, 'range', fromDate, toDate] as const,
   dueCards: (userId: string, today: IsoDate) => ['review_cards', userId, 'due', today] as const,

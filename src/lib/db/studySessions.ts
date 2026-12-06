@@ -33,6 +33,18 @@ export type CreateStudySessionInput = z.input<typeof createStudySessionSchema>;
 export const updateStudySessionSchema = createStudySessionSchema.partial();
 export type UpdateStudySessionInput = z.input<typeof updateStudySessionSchema>;
 
+export async function listAllStudySessions(userId: string): Promise<StudySession[]> {
+  const client = getSupabaseClient();
+  const { data, error } = await client
+    .from('study_sessions')
+    .select('*')
+    .eq('user_id', userId)
+    .order('session_date', { ascending: true });
+
+  if (error) throw normalizeDbError(error);
+  return parseRows(studySessionSchema, data);
+}
+
 export async function listSessionsByDate(
   userId: string,
   sessionDate: IsoDate,
