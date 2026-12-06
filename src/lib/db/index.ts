@@ -12,6 +12,7 @@ export * from './habits';
 export * from './habitLogs';
 export * from './pushSubscriptions';
 export * from './dailyStats';
+export * from './exportAndDelete';
 export * from './hooks/useSettingsHooks';
 export * from './hooks/useResourceHooks';
 export * from './hooks/usePlanTaskHooks';

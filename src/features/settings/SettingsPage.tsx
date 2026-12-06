@@ -1,21 +1,34 @@
-import { useState } from 'react';
-import { Button, Card, Toast } from '../../components/ui';
+import { Button, Card, Skeleton, Toast } from '../../components/ui';
 import { useAuth } from '../auth/authContext';
+import { DataActionsCard } from './DataActionsCard';
+import { ManageHabitsCard } from './ManageHabitsCard';
+import { PreferencesCard } from './PreferencesCard';
+import { useSettingsScreen } from './useSettingsScreen';
 
 export function SettingsPage() {
   const { user, signOut } = useAuth();
-  const [signingOut, setSigningOut] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const s = useSettingsScreen(user?.id ?? '', signOut);
 
-  const handleSignOut = async () => {
-    setErrorMsg(null);
-    setSigningOut(true);
-    const { error } = await signOut();
-    setSigningOut(false);
-    if (error) {
-      setErrorMsg(error);
-    }
-  };
+  if (s.settingsQuery.isLoading || s.habitsQuery.isLoading) {
+    return (
+      <section className="space-y-4" aria-label="Loading settings">
+        <Skeleton className="h-7 w-32" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-44 w-full" />
+      </section>
+    );
+  }
+
+  if (s.settingsQuery.isError || !s.settings) {
+    return (
+      <Card className="space-y-3">
+        <Toast tone="danger" message="Could not load settings." />
+        <Button variant="secondary" onClick={() => void s.settingsQuery.refetch()}>
+          Retry
+        </Button>
+      </Card>
+    );
+  }
 
   return (
     <section aria-labelledby="page-heading" className="space-y-4">
@@ -23,25 +36,50 @@ export function SettingsPage() {
         Settings
       </h1>
 
-      {errorMsg ? (
-        <Toast tone="danger" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
+      {s.feedback ? (
+        <Toast
+          tone={s.feedback.tone}
+          message={s.feedback.text}
+          onDismiss={() => s.setFeedback(null)}
+        />
       ) : null}
 
-      <Card className="space-y-3">
+      <Card className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-text-muted uppercase tracking-wide">Account</p>
           <p className="text-sm font-medium text-text mt-1">{user?.email ?? 'Signed in'}</p>
         </div>
-        <Button variant="secondary" onClick={handleSignOut} disabled={signingOut}>
-          {signingOut ? 'Signing out...' : 'Sign out'}
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={s.busyAction !== null}
+          onClick={() => void s.handleSignOut()}
+        >
+          {s.busyAction === 'signout' ? 'Signing out...' : 'Sign out'}
         </Button>
       </Card>
 
-      <Card>
-        <p className="text-sm text-text-muted">
-          Theme, timezone, active resource limit, habits, export, and print views will appear here.
-        </p>
-      </Card>
+      <PreferencesCard
+        settings={s.settings}
+        saving={s.busyAction === 'prefs'}
+        onSave={s.handleSavePreferences}
+      />
+
+      <ManageHabitsCard
+        activeHabits={s.activeHabits}
+        archivedHabits={s.archivedHabits}
+        busy={s.busyAction !== null}
+        onAdd={s.handleAddHabit}
+        onRename={s.handleRenameHabit}
+        onMove={s.handleMoveHabit}
+        onToggleArchive={s.handleToggleArchive}
+      />
+
+      <DataActionsCard
+        busyAction={s.busyAction}
+        onExport={s.handleExport}
+        onDeleteAll={s.handleDeleteAllData}
+      />
     </section>
   );
 }

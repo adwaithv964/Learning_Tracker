@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   THEME_STORAGE_KEY,
   applyTheme,
@@ -22,11 +22,18 @@ describe('theme helpers', () => {
     expect(getStoredTheme()).toBe('light');
   });
 
-  it('persists and applies dark mode', () => {
+  it('persists and applies dark and system modes', () => {
     saveTheme('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(getStoredTheme()).toBe('dark');
+
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockReturnValue({ matches: true }),
+    });
+    saveTheme('system');
+    expect(getStoredTheme()).toBe('system');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
   it('removes dark class when applying light mode', () => {

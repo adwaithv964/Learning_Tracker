@@ -9,6 +9,8 @@ import { ResourcesPage } from '../features/resources/ResourcesPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { NightlyReviewPage } from '../features/diary/NightlyReviewPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { DailyPrintPage } from '../features/print/DailyPrintPage';
+import { MonthlyPrintPage } from '../features/print/MonthlyPrintPage';
 import { UiShowcasePage } from '../features/dev/UiShowcasePage';
 
 export function AppRoutes() {
@@ -31,6 +33,8 @@ export function AppRoutes() {
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
+        <Route path="/print/daily" element={<DailyPrintPage />} />
+        <Route path="/print/monthly" element={<MonthlyPrintPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/today" replace />} />
     </Routes>

@@ -12,7 +12,14 @@ import {
 } from 'lucide-react';
 import { AppBar, BottomNav, IconButton, Sidebar, type NavItem } from '../components/ui';
 import { PwaStatusBar } from '../features/pwa/PwaStatusBar';
-import { applyTheme, getStoredTheme, saveTheme, toggleThemeValue, type Theme } from '../lib/theme';
+import {
+  applyTheme,
+  getStoredTheme,
+  resolveEffectiveTheme,
+  saveTheme,
+  toggleThemeValue,
+  type ThemePreference,
+} from '../lib/theme';
 
 const NAV_ITEMS: readonly NavItem[] = [
   { to: '/today', label: 'Today', icon: CheckSquare },
@@ -23,7 +30,7 @@ const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export function AppLayout() {
-  const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
+  const [theme, setTheme] = useState<ThemePreference>(() => getStoredTheme());
 
   useEffect(() => {
     applyTheme(theme);
@@ -35,8 +42,9 @@ export function AppLayout() {
     saveTheme(next);
   };
 
-  const themeLabel = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
-  const ThemeIcon = theme === 'light' ? Moon : Sun;
+  const effective = resolveEffectiveTheme(theme);
+  const themeLabel = effective === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+  const ThemeIcon = effective === 'light' ? Moon : Sun;
 
   return (
     <div className="min-h-screen bg-bg text-text flex">
@@ -65,7 +73,7 @@ export function AppLayout() {
               className="w-full min-h-[44px] px-3 rounded-input flex items-center gap-3 text-sm font-medium text-text-muted hover:text-text hover:bg-bg transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <ThemeIcon size={20} strokeWidth={1.75} aria-hidden="true" />
-              <span>{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
+              <span>{effective === 'light' ? 'Dark mode' : 'Light mode'}</span>
             </button>
           </>
         }

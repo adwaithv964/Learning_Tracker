@@ -8,7 +8,28 @@ import { AuthContext, type AuthContextValue } from '../features/auth/authContext
 import { THEME_STORAGE_KEY } from '../lib/theme';
 
 vi.mock('../lib/db', () => ({
-  useUserSettings: () => ({ data: { timezone: 'Asia/Kolkata', daily_card_limit: 20 } }),
+  useUserSettings: () => ({
+    data: {
+      user_id: '11111111-1111-4111-8111-111111111111',
+      theme: 'light',
+      timezone: 'Asia/Kolkata',
+      max_active: 2,
+      plan_reminder: null,
+      review_reminder: null,
+      daily_card_limit: 20,
+      created_at: '2026-12-07T00:00:00Z',
+      updated_at: '2026-12-07T00:00:00Z',
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useUpdateUserSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useHabits: () => ({ data: [], isLoading: false, isError: false }),
+  useCreateHabit: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateHabit: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  fetchAllUserData: vi.fn(),
+  deleteAllUserData: vi.fn(),
   useDailyPlan: () => ({ data: null, isLoading: false, isError: false }),
   useTasksByDate: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
   useSessionsByDate: () => ({ data: [] }),
