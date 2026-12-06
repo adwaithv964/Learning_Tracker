@@ -2,7 +2,7 @@
 - [x] 0  Read the docs and summarise (Prompt 0)
 - [x] 1  Scaffold the app (Prompt 1)
 - [x] 1B Design system and UI kit (Prompt 1B in prompts.md)
-- [ ] 2  Database and auth (Prompt 2)
+- [x] 2  Database and auth (Prompt 2)
 - [ ] 3  Typed data layer (Prompt 3)
 - [ ] 4  Resources checklist (Prompt 4)
 - [ ] 5  Daily plan, nightly review, carry-over (Prompt 5)
