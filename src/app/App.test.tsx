@@ -7,6 +7,18 @@ import { AppRoutes } from './routes';
 import { AuthContext, type AuthContextValue } from '../features/auth/authContext';
 import { THEME_STORAGE_KEY } from '../lib/theme';
 
+vi.mock('../lib/db', () => ({
+  useUserSettings: () => ({ data: { timezone: 'Asia/Kolkata', daily_card_limit: 20 } }),
+  useDailyPlan: () => ({ data: null, isLoading: false, isError: false }),
+  useTasksByDate: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
+  useSessionsByDate: () => ({ data: [] }),
+  useDueCards: () => ({ data: [] }),
+  useResources: () => ({ data: [] }),
+  useDailyStats: () => ({ data: [] }),
+  useUpdateTask: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateStudySession: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
 const MOCK_USER = {
   id: '11111111-1111-4111-8111-111111111111',
   email: 'learner@example.com',
