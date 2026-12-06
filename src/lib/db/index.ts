@@ -16,4 +16,5 @@ export * from './hooks/useSettingsHooks';
 export * from './hooks/useResourceHooks';
 export * from './hooks/usePlanTaskHooks';
 export * from './hooks/useStudyReviewHooks';
+export * from './hooks/useRecordCardReview';
 export * from './hooks/useHabitStatsHooks';

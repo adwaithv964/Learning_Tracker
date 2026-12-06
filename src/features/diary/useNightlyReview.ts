@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { addDays, todayInTimezone } from '../../lib/date';
 import {
   useCarryOverTasks,
+  useCreateReviewCards,
   useDailyPlan,
   useTasksByDate,
   useUpdateTask,
@@ -11,6 +12,7 @@ import {
   type Task,
 } from '../../lib/db';
 import { planCarryOver } from '../../lib/logic/carryover';
+import type { CardDraft } from '../../lib/logic/spaced';
 import type { DiaryDraft } from './DiaryFieldsCard';
 
 const EMPTY_DRAFT: DiaryDraft = { energy: '', focus: '', learned: '', own_words: '', doubts: '' };
@@ -29,8 +31,11 @@ export function useNightlyReview(userId: string) {
   const updateTask = useUpdateTask(userId);
   const carryOver = useCarryOverTasks(userId);
   const upsertPlan = useUpsertDailyPlan(userId);
+  const createCards = useCreateReviewCards(userId);
 
   const [draft, setDraft] = useState<DiaryDraft>(EMPTY_DRAFT);
+  const [cardsOpen, setCardsOpen] = useState(false);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -93,6 +98,24 @@ export function useNightlyReview(userId: string) {
     }
   };
 
+  const handleSaveCards = async (cards: CardDraft[]) => {
+    setErrorMsg(null);
+    try {
+      await createCards.mutateAsync(
+        cards.map((c) => ({
+          front: c.front,
+          back: c.back,
+          due_date: tomorrow,
+          source_plan_date: today,
+        })),
+      );
+      setCardsOpen(false);
+      setInfoMsg(`Saved ${cards.length} review card(s) for tomorrow.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not save review cards.');
+    }
+  };
+
   return {
     today,
     planQuery,
@@ -101,13 +124,19 @@ export function useNightlyReview(userId: string) {
     pendingCount,
     draft,
     setDraft,
+    cardsOpen,
+    setCardsOpen,
+    infoMsg,
+    setInfoMsg,
     errorMsg,
     setErrorMsg,
     isBusy: updateTask.isPending || carryOver.isPending,
     isFinishing: upsertPlan.isPending,
+    isSavingCards: createCards.isPending,
     handleCarry,
     handleToggleDone,
     handleSkip,
     handleFinish,
+    handleSaveCards,
   };
 }

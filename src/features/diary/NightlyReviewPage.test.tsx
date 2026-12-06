@@ -14,6 +14,7 @@ const TODAY = todayInTimezone('Asia/Kolkata');
 const mockUpdateTask = vi.fn();
 const mockCarryOver = vi.fn();
 const mockUpsertPlan = vi.fn();
+const mockCreateCards = vi.fn();
 let mockTodayTasks: Task[] = [];
 
 vi.mock('../../lib/db', () => ({
@@ -28,6 +29,7 @@ vi.mock('../../lib/db', () => ({
   useUpdateTask: () => ({ mutateAsync: mockUpdateTask, isPending: false }),
   useCarryOverTasks: () => ({ mutateAsync: mockCarryOver, isPending: false }),
   useUpsertDailyPlan: () => ({ mutateAsync: mockUpsertPlan, isPending: false }),
+  useCreateReviewCards: () => ({ mutateAsync: mockCreateCards, isPending: false }),
 }));
 
 function renderReview() {
@@ -99,5 +101,23 @@ describe('NightlyReviewPage', () => {
       ),
     );
     expect(await screen.findByText('Plan Route')).toBeInTheDocument();
+  });
+
+  it('creates review cards due tomorrow from diary text', async () => {
+    mockCreateCards.mockResolvedValue([]);
+    renderReview();
+
+    fireEvent.change(screen.getByLabelText('What I learned'), {
+      target: { value: 'Port 22 -> SSH' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Make review cards' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save cards' }));
+
+    await waitFor(() => expect(mockCreateCards).toHaveBeenCalledTimes(1));
+    expect(mockCreateCards.mock.calls[0]?.[0]?.[0]).toMatchObject({
+      front: 'Port 22',
+      back: 'SSH',
+      source_plan_date: TODAY,
+    });
   });
 });

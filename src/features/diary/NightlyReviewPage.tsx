@@ -3,6 +3,7 @@ import { Button, Card, EmptyState, Skeleton, Toast } from '../../components/ui';
 import { formatDisplayDate } from '../../lib/date';
 import { useAuth } from '../auth/authContext';
 import { DiaryFieldsCard } from './DiaryFieldsCard';
+import { MakeCardsSheet } from './MakeCardsSheet';
 import { ReviewTaskRow } from './ReviewTaskRow';
 import { useNightlyReview } from './useNightlyReview';
 
@@ -43,6 +44,9 @@ export function NightlyReviewPage() {
       {s.errorMsg ? (
         <Toast tone="danger" message={s.errorMsg} onDismiss={() => s.setErrorMsg(null)} />
       ) : null}
+      {s.infoMsg ? (
+        <Toast tone="success" message={s.infoMsg} onDismiss={() => s.setInfoMsg(null)} />
+      ) : null}
 
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -78,11 +82,22 @@ export function NightlyReviewPage() {
 
       <DiaryFieldsCard draft={s.draft} onChange={s.setDraft} />
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button variant="secondary" onClick={() => s.setCardsOpen(true)}>
+          Make review cards
+        </Button>
         <Button disabled={s.isFinishing} onClick={() => void s.handleFinish()}>
           {s.isFinishing ? 'Saving...' : 'Finish & plan tomorrow'}
         </Button>
       </div>
+
+      <MakeCardsSheet
+        open={s.cardsOpen}
+        diary={s.draft}
+        saving={s.isSavingCards}
+        onClose={() => s.setCardsOpen(false)}
+        onSaveCards={s.handleSaveCards}
+      />
     </section>
   );
 }
