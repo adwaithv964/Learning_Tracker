@@ -13,20 +13,9 @@ export function PwaStatusBar() {
   if (online && !needRefresh) return null;
 
   return (
-    <div className="space-y-2 mb-4">
+    <div className="space-y-2 mb-4 print:hidden">
       {!online ? (
-        <div
-          role="status"
-          className="flex items-center gap-2.5 rounded-card border border-border bg-surface px-3 py-2 text-xs font-medium text-text"
-        >
-          <WifiOff
-            size={18}
-            strokeWidth={1.75}
-            className="text-text-muted shrink-0"
-            aria-hidden="true"
-          />
-          <span>You are offline. Viewing cached app shell.</span>
-        </div>
+        <Toast tone="info" icon={WifiOff} message="You are offline. Viewing cached app shell." />
       ) : null}
 
       {needRefresh ? (

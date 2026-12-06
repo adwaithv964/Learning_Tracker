@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { RotateCw } from 'lucide-react';
-import { Card } from '../../components/ui';
+import { Card, LinkButton } from '../../components/ui';
 
 export interface TodaySidebarCardsProps {
   priorities: readonly string[];
@@ -48,12 +48,9 @@ export function TodaySidebarCards({ priorities, dueCount }: TodaySidebarCardsPro
             </p>
           </div>
         </div>
-        <Link
-          to="/review"
-          className="min-h-[44px] px-3 shrink-0 inline-flex items-center justify-center rounded-input bg-accent text-accent-fg text-xs font-medium hover:opacity-90 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
+        <LinkButton to="/review" variant="primary" size="sm" className="shrink-0">
           {dueCount > 0 ? 'Review' : 'Open'}
-        </Link>
+        </LinkButton>
       </Card>
     </div>
   );

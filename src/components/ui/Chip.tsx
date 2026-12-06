@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export type ChipTone = 'neutral' | 'accent' | 'success' | 'danger';
 export type ResourceStatus = 'todo' | 'active' | 'paused' | 'done';
@@ -46,5 +46,27 @@ export function StatusPill({
       <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} aria-hidden="true" />
       <span>{meta.label}</span>
     </Chip>
+  );
+}
+
+export interface ChoiceChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  selected: boolean;
+  children: ReactNode;
+}
+
+export function ChoiceChip({ selected, children, className = '', ...rest }: ChoiceChipProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      className={`min-h-[44px] px-3 rounded-pill border text-xs font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-default ${
+        selected
+          ? 'bg-accent text-accent-fg border-accent'
+          : 'bg-bg text-text-muted border-border hover:text-text'
+      } ${className}`}
+      {...rest}
+    >
+      {children}
+    </button>
   );
 }

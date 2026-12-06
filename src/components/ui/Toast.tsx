@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, X, type LucideIcon } from 'lucide-react';
 import { IconButton } from './IconButton';
 
 export type ToastTone = 'info' | 'success' | 'danger';
@@ -6,6 +6,7 @@ export type ToastTone = 'info' | 'success' | 'danger';
 export interface ToastProps {
   message: string;
   tone?: ToastTone;
+  icon?: LucideIcon;
   onDismiss?: () => void;
   className?: string;
 }
@@ -22,22 +23,22 @@ const TONE_COLOR = {
   danger: 'text-danger',
 } as const;
 
-export function Toast({ message, tone = 'info', onDismiss, className = '' }: ToastProps) {
-  const Icon = TONE_ICON[tone];
+export function Toast({ message, tone = 'info', icon, onDismiss, className = '' }: ToastProps) {
+  const Icon = icon ?? TONE_ICON[tone];
 
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
-      className={`flex items-center justify-between gap-3 rounded-card border border-border bg-surface px-3 py-2 text-sm text-text ${className}`}
+      className={`flex items-center justify-between gap-3 rounded-card border border-border bg-surface px-3 py-2.5 text-sm text-text ${className}`}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-start gap-2.5 min-w-0">
         <Icon
           size={20}
           strokeWidth={1.75}
-          className={`shrink-0 ${TONE_COLOR[tone]}`}
+          className={`shrink-0 mt-0.5 ${TONE_COLOR[tone]}`}
           aria-hidden="true"
         />
-        <span className="truncate">{message}</span>
+        <span className="min-w-0 break-words leading-snug">{message}</span>
       </div>
       {onDismiss ? (
         <IconButton label="Dismiss notification" onClick={onDismiss} className="shrink-0">

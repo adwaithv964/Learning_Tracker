@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Input, Skeleton } from '../../components/ui';
+import { Button, Card, Input, Skeleton, Toast } from '../../components/ui';
 import { addDays, todayInTimezone } from '../../lib/date';
 import {
   useDailyPlan,
@@ -63,6 +63,15 @@ export function DailyPrintPage() {
         <div className="max-w-[1120px] mx-auto p-6 space-y-3">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-64 w-full" />
+        </div>
+      ) : planQuery.isError || tasksQuery.isError ? (
+        <div className="max-w-[1120px] mx-auto p-6">
+          <Card className="space-y-3">
+            <Toast tone="danger" message="Could not load daily print data." />
+            <Button variant="secondary" onClick={() => void tasksQuery.refetch()}>
+              Retry
+            </Button>
+          </Card>
         </div>
       ) : (
         <article className="max-w-[1120px] mx-auto bg-white border border-gray-300 print:border-0">

@@ -1,5 +1,5 @@
-import { Check, ChevronLeft, ChevronRight, Grid3X3 } from 'lucide-react';
-import { Card, EmptyState, IconButton } from '../../components/ui';
+import { ChevronLeft, ChevronRight, Grid3X3 } from 'lucide-react';
+import { Card, EmptyState, IconButton, TickCell } from '../../components/ui';
 import { daysInRange, endOfMonth, startOfMonth, type IsoDate } from '../../lib/date';
 import type { Habit, HabitLog } from '../../lib/db';
 
@@ -87,25 +87,12 @@ export function MonthlyHabitGrid({
                     const checked = doneSet.has(`${habit.id}:${day}`);
                     return (
                       <td key={day} className="p-0.5 text-center">
-                        <button
-                          type="button"
+                        <TickCell
+                          checked={checked}
                           disabled={busy}
-                          aria-pressed={checked}
-                          aria-label={`${habit.name} on ${day}`}
+                          label={`${habit.name} on ${day}`}
                           onClick={() => onToggle(habit.id, day, !checked)}
-                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`h-6 w-6 rounded-[6px] border flex items-center justify-center transition-colors duration-150 ${
-                              checked
-                                ? 'bg-accent border-accent text-accent-fg'
-                                : 'bg-bg border-border text-transparent'
-                            }`}
-                          >
-                            {checked ? <Check size={14} strokeWidth={2.25} /> : null}
-                          </span>
-                        </button>
+                        />
                       </td>
                     );
                   })}

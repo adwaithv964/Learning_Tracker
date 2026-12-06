@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button, Card, ConfirmDialog } from '../../components/ui';
+import { Button, Card, ConfirmDialog, LinkButton } from '../../components/ui';
 
 export interface DataActionsCardProps {
   busyAction: string | null;
@@ -33,18 +32,12 @@ export function DataActionsCard({ busyAction, onExport, onDeleteAll }: DataActio
             >
               {busyAction === 'export-csv' ? 'Exporting...' : 'Export CSV'}
             </Button>
-            <Link
-              to="/print/daily"
-              className="min-h-[44px] px-3 inline-flex items-center rounded-input border border-border bg-surface text-xs font-medium text-text hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
+            <LinkButton to="/print/daily" variant="secondary" size="sm">
               Daily print view
-            </Link>
-            <Link
-              to="/print/monthly"
-              className="min-h-[44px] px-3 inline-flex items-center rounded-input border border-border bg-surface text-xs font-medium text-text hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
+            </LinkButton>
+            <LinkButton to="/print/monthly" variant="secondary" size="sm">
               Monthly habit print
-            </Link>
+            </LinkButton>
           </div>
         </div>
 

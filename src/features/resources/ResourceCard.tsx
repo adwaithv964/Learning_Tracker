@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { Card, Chip, IconButton, ProgressBar, StatusPill } from '../../components/ui';
+import { Card, Chip, ChoiceChip, IconButton, ProgressBar, StatusPill } from '../../components/ui';
 import type { Resource, ResourceStatus, ResourceStep } from '../../lib/db';
 import { computeStepProgress } from '../../lib/logic/resources';
 
@@ -87,20 +87,14 @@ export function ResourceCard({
         {STATUS_OPTIONS.map((opt) => {
           const selected = resource.status === opt.value;
           return (
-            <button
+            <ChoiceChip
               key={opt.value}
-              type="button"
+              selected={selected}
               disabled={busy || selected}
-              aria-pressed={selected}
               onClick={() => onStatusChange(resource, opt.value)}
-              className={`min-h-[44px] px-3 rounded-pill border text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default ${
-                selected
-                  ? 'bg-accent text-accent-fg border-accent'
-                  : 'bg-bg text-text-muted border-border hover:text-text'
-              }`}
             >
               {opt.label}
-            </button>
+            </ChoiceChip>
           );
         })}
       </div>

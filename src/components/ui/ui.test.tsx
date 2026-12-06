@@ -1,17 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { BookOpen } from 'lucide-react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import {
   Button,
   Checkbox,
+  ChoiceChip,
   ConfirmDialog,
   EmptyState,
   Input,
+  LinkButton,
   ProgressBar,
   Select,
   Sheet,
   StatusPill,
   Tabs,
+  TickCell,
   Toast,
 } from './index';
 
@@ -121,5 +125,32 @@ describe('UI kit components', () => {
     expect(onAction).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders LinkButton, ChoiceChip, TickCell, and locks body scroll on open Sheet', () => {
+    const onSelect = vi.fn();
+    const onTick = vi.fn();
+    const { unmount } = render(
+      <MemoryRouter>
+        <LinkButton to="/plan">Open plan</LinkButton>
+        <ChoiceChip selected onClick={onSelect}>
+          Active
+        </ChoiceChip>
+        <TickCell checked label="Habit 1" onClick={onTick} />
+        <Sheet open onClose={vi.fn()} title="Scroll lock">
+          <p>Content</p>
+        </Sheet>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Open plan' })).toHaveAttribute('href', '/plan');
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.click(screen.getByRole('button', { name: 'Active' }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Habit 1' }));
+    expect(onTick).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(document.body.style.overflow).toBe('');
   });
 });

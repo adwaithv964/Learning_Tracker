@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom';
-import { Button, Card, Input, Skeleton, Toast } from '../../components/ui';
+import { Button, Card, Input, LinkButton, Skeleton, Toast } from '../../components/ui';
 import { formatDisplayDate } from '../../lib/date';
 import { useAuth } from '../auth/authContext';
 import { PlanTaskListCard } from './PlanTaskListCard';
@@ -42,12 +41,9 @@ export function PlanPage() {
           </h1>
           <p className="text-xs text-text-muted">{formatDisplayDate(s.planDate)}</p>
         </div>
-        <Link
-          to="/nightly-review"
-          className="min-h-[44px] px-3 inline-flex items-center rounded-input border border-border bg-surface text-sm font-medium text-text hover:bg-bg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
+        <LinkButton to="/nightly-review" variant="secondary" size="sm">
           Nightly review
-        </Link>
+        </LinkButton>
       </div>
 
       <Card>

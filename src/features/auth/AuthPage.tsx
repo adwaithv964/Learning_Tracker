@@ -73,9 +73,27 @@ export function AuthPage() {
           <Card className="space-y-2">
             <p className="text-sm font-medium text-text">Supabase is not configured yet</p>
             <p className="text-xs text-text-muted leading-relaxed">
-              Copy <code>.env.example</code> to <code>.env.local</code>, add{' '}
-              <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>, and run{' '}
-              <code>supabase/migrations/001_init.sql</code> in the Supabase SQL Editor.
+              Copy{' '}
+              <code className="font-mono bg-bg px-1 py-0.5 rounded border border-border">
+                .env.example
+              </code>{' '}
+              to{' '}
+              <code className="font-mono bg-bg px-1 py-0.5 rounded border border-border">
+                .env.local
+              </code>
+              , add{' '}
+              <code className="font-mono bg-bg px-1 py-0.5 rounded border border-border">
+                VITE_SUPABASE_URL
+              </code>{' '}
+              and{' '}
+              <code className="font-mono bg-bg px-1 py-0.5 rounded border border-border">
+                VITE_SUPABASE_ANON_KEY
+              </code>
+              , and run{' '}
+              <code className="font-mono bg-bg px-1 py-0.5 rounded border border-border">
+                supabase/migrations/001_init.sql
+              </code>{' '}
+              in the Supabase SQL Editor.
             </p>
           </Card>
         ) : (

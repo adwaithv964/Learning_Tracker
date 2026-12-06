@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Skeleton } from '../../components/ui';
+import { Button, Card, Skeleton, Toast } from '../../components/ui';
 import { daysInRange, endOfMonth, startOfMonth, todayInTimezone } from '../../lib/date';
 import { useHabitLogsRange, useHabits, useUserSettings } from '../../lib/db';
 import { computeDailyHabitScore, shiftMonth } from '../../lib/logic/stats';
@@ -78,6 +78,15 @@ export function MonthlyPrintPage() {
       {habitsQuery.isLoading ? (
         <div className="max-w-[1120px] mx-auto p-6">
           <Skeleton className="h-72 w-full" />
+        </div>
+      ) : habitsQuery.isError || logsQuery.isError ? (
+        <div className="max-w-[1120px] mx-auto p-6">
+          <Card className="space-y-3">
+            <Toast tone="danger" message="Could not load monthly habit print data." />
+            <Button variant="secondary" onClick={() => void habitsQuery.refetch()}>
+              Retry
+            </Button>
+          </Card>
         </div>
       ) : (
         <article className="max-w-[1120px] mx-auto p-5 print:p-0 space-y-5 text-[11px]">
