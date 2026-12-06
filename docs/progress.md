@@ -7,7 +7,7 @@
 - [x] 4  Resources checklist (Prompt 4)
 - [x] 5  Daily plan, nightly review, carry-over (Prompt 5)
 - [x] 6  Today screen and Pomodoro (Prompt 6)
-- [ ] 7  Diary and spaced repetition (Prompt 7)
+- [x] 7  Diary and spaced repetition (Prompt 7)
 - [ ] 8  Stats, habit grid, score graph (Prompt 8)
 - [ ] 9  PWA and install (Prompt 9)
 - [ ] 10 Export, print views, settings (Prompt 10)
