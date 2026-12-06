@@ -23,6 +23,7 @@ describe('DB zod schemas', () => {
     });
     expect(() => createResourceSchema.parse({ title: 'X', phase: 5 })).toThrow();
     expect(() => createResourceSchema.parse({ title: 'X', status: 'archived' })).toThrow();
+    expect(() => createResourceSchema.parse({ title: 'X', url: 'javascript:alert(1)' })).toThrow();
   });
 
   it('validates tasks, daily plans, and study sessions', () => {

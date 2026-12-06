@@ -142,7 +142,7 @@ create table push_subscriptions (
 );
 
 -- Keep updated_at current on every mutable table
-create function set_updated_at() returns trigger language plpgsql as $$
+create function set_updated_at() returns trigger language plpgsql set search_path = public as $$
 begin
   new.updated_at = now();
   return new;
@@ -158,7 +158,7 @@ begin
 end $$;
 
 -- Max 2 active resources (limit comes from user_settings)
-create function enforce_max_active() returns trigger language plpgsql as $$
+create function enforce_max_active() returns trigger language plpgsql set search_path = public as $$
 declare lim smallint; cnt int;
 begin
   if new.status = 'active' then

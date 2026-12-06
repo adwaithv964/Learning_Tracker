@@ -29,7 +29,8 @@ export function useStatsScreen(userId: string) {
   const timezone = settingsQuery.data?.timezone ?? 'Asia/Kolkata';
   const today = useMemo(() => todayInTimezone(timezone), [timezone]);
 
-  const [monthAnchor, setMonthAnchor] = useState<IsoDate>(() => startOfMonth(today));
+  const [selectedMonth, setSelectedMonth] = useState<IsoDate | null>(null);
+  const monthAnchor = selectedMonth ?? startOfMonth(today);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const seededRef = useRef(false);
 
@@ -111,12 +112,20 @@ export function useStatsScreen(userId: string) {
   return {
     today,
     monthAnchor,
-    shiftMonthBy: (delta: number) => setMonthAnchor((prev) => shiftMonth(prev, delta)),
+    shiftMonthBy: (delta: number) => setSelectedMonth(shiftMonth(monthAnchor, delta)),
     isLoading: statsQuery.isLoading || habitsQuery.isLoading,
-    isError: statsQuery.isError || habitsQuery.isError,
+    isError:
+      statsQuery.isError ||
+      habitsQuery.isError ||
+      habitLogsQuery.isError ||
+      sessionsQuery.isError ||
+      reviewLogsQuery.isError,
     retry: () => {
       void statsQuery.refetch();
       void habitsQuery.refetch();
+      void habitLogsQuery.refetch();
+      void sessionsQuery.refetch();
+      void reviewLogsQuery.refetch();
     },
     habits,
     habitLogs,

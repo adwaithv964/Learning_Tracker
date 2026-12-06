@@ -20,7 +20,8 @@ export function DailyPrintPage() {
   const settings = useUserSettings(userId);
   const timezone = settings.data?.timezone ?? 'Asia/Kolkata';
   const defaultDate = useMemo(() => todayInTimezone(timezone), [timezone]);
-  const [date, setDate] = useState(defaultDate);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const date = selectedDate ?? defaultDate;
   const tomorrow = addDays(date, 1);
 
   const planQuery = useDailyPlan(userId, date);
@@ -53,7 +54,7 @@ export function DailyPrintPage() {
             type="date"
             value={date}
             onChange={(e) => {
-              if (e.target.value) setDate(e.target.value);
+              if (e.target.value) setSelectedDate(e.target.value);
             }}
           />
         }

@@ -15,7 +15,8 @@ export function MonthlyPrintPage() {
     () => todayInTimezone(settings.data?.timezone ?? 'Asia/Kolkata'),
     [settings.data?.timezone],
   );
-  const [monthAnchor, setMonthAnchor] = useState(() => startOfMonth(today));
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const monthAnchor = selectedMonth ?? startOfMonth(today);
   const monthStart = startOfMonth(monthAnchor);
   const monthEnd = endOfMonth(monthAnchor);
 
@@ -60,14 +61,14 @@ export function MonthlyPrintPage() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setMonthAnchor((m) => shiftMonth(m, -1))}
+              onClick={() => setSelectedMonth(shiftMonth(monthAnchor, -1))}
             >
               Prev month
             </Button>
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setMonthAnchor((m) => shiftMonth(m, 1))}
+              onClick={() => setSelectedMonth(shiftMonth(monthAnchor, 1))}
             >
               Next month
             </Button>

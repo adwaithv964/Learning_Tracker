@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { queryClient } from '../../app/queryClient';
 import { ensureUserSettings } from '../../lib/db/userSettings';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { AuthContext, type AuthActionResult } from './authContext';
@@ -81,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signOut();
     if (error) return { error: mapAuthError(error) };
     ensuredUserIdRef.current = null;
+    queryClient.clear();
     return { error: null };
   }, []);
 

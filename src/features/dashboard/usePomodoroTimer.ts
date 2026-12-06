@@ -22,7 +22,9 @@ export function usePomodoroTimer(
   const [state, setState] = useState<PomodoroState>(() => loadPomodoroState(userId));
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const stateRef = useRef(state);
+  const onCompleteRef = useRef(onCompleteFocus);
   stateRef.current = state;
+  onCompleteRef.current = onCompleteFocus;
 
   useEffect(() => {
     savePomodoroState(userId, state);
@@ -37,7 +39,7 @@ export function usePomodoroTimer(
       if (nextState !== stateRef.current) {
         setState(nextState);
         if (completedFocusMinutes !== null) {
-          void onCompleteFocus({
+          void onCompleteRef.current({
             minutes: completedFocusMinutes,
             kind: 'pomodoro',
             task_id: stateRef.current.taskId,
@@ -47,13 +49,13 @@ export function usePomodoroTimer(
       }
     };
     sync();
-    const id = window.setInterval(sync, 500);
+    const id = window.setInterval(sync, 1000);
     document.addEventListener('visibilitychange', sync);
     return () => {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [state.status, onCompleteFocus]);
+  }, [state.status]);
 
   return {
     state,

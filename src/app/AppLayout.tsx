@@ -11,7 +11,9 @@ import {
   Sun,
 } from 'lucide-react';
 import { AppBar, BottomNav, IconButton, Sidebar, type NavItem } from '../components/ui';
+import { useAuth } from '../features/auth/authContext';
 import { PwaStatusBar } from '../features/pwa/PwaStatusBar';
+import { useUserSettings } from '../lib/db';
 import {
   applyTheme,
   getStoredTheme,
@@ -30,10 +32,25 @@ const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export function AppLayout() {
+  const { user } = useAuth();
+  const settingsQuery = useUserSettings(user?.id);
   const [theme, setTheme] = useState<ThemePreference>(() => getStoredTheme());
 
   useEffect(() => {
+    const dbTheme = settingsQuery.data?.theme;
+    if (dbTheme) {
+      setTheme(dbTheme);
+      saveTheme(dbTheme);
+    }
+  }, [settingsQuery.data?.theme]);
+
+  useEffect(() => {
     applyTheme(theme);
+    if (theme !== 'system' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyTheme('system');
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
   }, [theme]);
 
   const handleToggleTheme = () => {

@@ -24,11 +24,23 @@ export const resourceSchema = z.object({
 
 export type Resource = z.infer<typeof resourceSchema>;
 
+const safeHttpUrlSchema = z
+  .string()
+  .trim()
+  .refine((val) => {
+    try {
+      const u = new URL(val);
+      return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'URL must start with http:// or https://');
+
 export const createResourceSchema = z.object({
   title: z.string().trim().min(1),
   category: z.string().trim().min(1).default('other'),
   provider: z.string().trim().nullable().optional(),
-  url: z.string().trim().nullable().optional(),
+  url: safeHttpUrlSchema.nullable().optional(),
   phase: z.number().int().min(1).max(4).default(1),
   status: resourceStatusSchema.default('todo'),
   notes: z.string().nullable().optional(),
