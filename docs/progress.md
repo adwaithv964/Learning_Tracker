@@ -8,7 +8,7 @@
 - [x] 5  Daily plan, nightly review, carry-over (Prompt 5)
 - [x] 6  Today screen and Pomodoro (Prompt 6)
 - [x] 7  Diary and spaced repetition (Prompt 7)
-- [ ] 8  Stats, habit grid, score graph (Prompt 8)
+- [x] 8  Stats, habit grid, score graph (Prompt 8)
 - [ ] 9  PWA and install (Prompt 9)
 - [ ] 10 Export, print views, settings (Prompt 10)
 - [ ] 13 UI polish pass (Prompt 13 in prompts.md)

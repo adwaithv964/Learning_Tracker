@@ -11,6 +11,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { AppBar, BottomNav, IconButton, Sidebar, type NavItem } from '../components/ui';
+import { PwaStatusBar } from '../features/pwa/PwaStatusBar';
 import { applyTheme, getStoredTheme, saveTheme, toggleThemeValue, type Theme } from '../lib/theme';
 
 const NAV_ITEMS: readonly NavItem[] = [
@@ -95,6 +96,7 @@ export function AppLayout() {
         />
 
         <main className="flex-1 w-full max-w-[960px] mx-auto px-4 pt-4 pb-24 lg:py-6">
+          <PwaStatusBar />
           <Outlet />
         </main>
 
