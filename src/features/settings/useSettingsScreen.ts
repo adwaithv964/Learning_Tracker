@@ -59,15 +59,27 @@ export function useSettingsScreen(
 
   useEffect(() => {
     let active = true;
-    void getBrowserPushEndpoint()
-      .then((endpoint) => {
-        if (active) setBrowserEndpoint(endpoint);
-      })
-      .catch(() => {
-        if (active) setBrowserEndpoint(null);
-      });
+    const syncPushState = () => {
+      setPushPermission(getNotificationPermissionState());
+      void getBrowserPushEndpoint()
+        .then((endpoint) => {
+          if (active) setBrowserEndpoint(endpoint);
+        })
+        .catch(() => {
+          if (active) setBrowserEndpoint(null);
+        });
+    };
+
+    syncPushState();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncPushState();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 

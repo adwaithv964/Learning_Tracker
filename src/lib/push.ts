@@ -3,6 +3,8 @@ import { getSupabaseClient } from './supabase';
 
 export type PushPermissionState = 'unsupported' | 'default' | 'granted' | 'denied';
 
+const SW_READY_TIMEOUT_MS = 5000;
+
 export function getVapidPublicKey(): string {
   return ((import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? '').trim();
 }
@@ -45,6 +47,35 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuf
   return output;
 }
 
+function arrayBuffersMatch(existingKey: ArrayBuffer | null | undefined, expected: Uint8Array): boolean {
+  if (!existingKey) return true;
+  const actual = new Uint8Array(existingKey);
+  if (actual.byteLength !== expected.byteLength) return false;
+  for (let i = 0; i < actual.byteLength; i += 1) {
+    if (actual[i] !== expected[i]) return false;
+  }
+  return true;
+}
+
+async function waitForServiceWorkerRegistration(): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration?.();
+  if (existing?.active) return existing;
+
+  let timerId: number | undefined;
+  try {
+    return await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => {
+        timerId = window.setTimeout(() => {
+          reject(new Error('Service worker is not active yet. Reload the app and try again.'));
+        }, SW_READY_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timerId !== undefined) window.clearTimeout(timerId);
+  }
+}
+
 function serializeSubscription(sub: PushSubscription): UpsertPushSubscriptionInput {
   const json = sub.toJSON();
   return {
@@ -55,8 +86,10 @@ function serializeSubscription(sub: PushSubscription): UpsertPushSubscriptionInp
 
 export async function getBrowserPushEndpoint(): Promise<string | null> {
   if (!isPushSupported()) return null;
-  const registration = await navigator.serviceWorker.ready;
-  const existing = await registration.pushManager.getSubscription();
+  const reg = await navigator.serviceWorker.getRegistration?.();
+  if (!reg) return null;
+  const activeReg = reg.active ? reg : await waitForServiceWorkerRegistration();
+  const existing = await activeReg.pushManager.getSubscription();
   return existing?.endpoint ?? null;
 }
 
@@ -76,22 +109,26 @@ export async function subscribeBrowserPush(vapidPublicKey: string): Promise<{
     return { permission, subscription: null };
   }
 
-  const registration = await navigator.serviceWorker.ready;
+  const applicationServerKey = urlBase64ToUint8Array(vapidPublicKey);
+  const registration = await waitForServiceWorkerRegistration();
   const existing = await registration.pushManager.getSubscription();
   if (existing) {
-    return { permission, subscription: serializeSubscription(existing) };
+    if (arrayBuffersMatch(existing.options?.applicationServerKey, applicationServerKey)) {
+      return { permission, subscription: serializeSubscription(existing) };
+    }
+    await existing.unsubscribe();
   }
 
   const created = await registration.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+    applicationServerKey,
   });
   return { permission, subscription: serializeSubscription(created) };
 }
 
 export async function unsubscribeBrowserPush(): Promise<string | null> {
   if (!isPushSupported()) return null;
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await waitForServiceWorkerRegistration();
   const existing = await registration.pushManager.getSubscription();
   if (!existing) return null;
   const endpoint = existing.endpoint;

@@ -52,9 +52,9 @@ async function deliverToSubscriptions(
   subs: readonly PushSubRow[],
   payload: Record<string, unknown>,
   deleteSub: (id: string) => Promise<void>,
-): Promise<{ sent: number; removed: number }> {
+): Promise<{ sent: number; removedIds: string[] }> {
   let sent = 0;
-  let removed = 0;
+  const removedIds: string[] = [];
   const serialized = JSON.stringify(payload);
 
   for (const sub of subs) {
@@ -66,18 +66,19 @@ async function deliverToSubscriptions(
           keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth },
         },
         serialized,
+        { TTL: 3600, urgency: 'high' },
       );
       sent += 1;
     } catch (err) {
       const status = getPushStatusCode(err);
       if (status === 404 || status === 410) {
         await deleteSub(sub.id);
-        removed += 1;
+        removedIds.push(sub.id);
       }
     }
   }
 
-  return { sent, removed };
+  return { sent, removedIds };
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -150,7 +151,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       deleteSubscriptionById,
     );
 
-    return jsonResponse(result);
+    return jsonResponse({ sent: result.sent, removed: result.removedIds.length });
   }
 
   const expectedToken = cronSecret || serviceRoleKey;
@@ -192,7 +193,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let totalRemoved = 0;
 
   for (const settings of (settingsRows ?? []) as UserSettingsRow[]) {
-    const userSubs = subsByUser.get(settings.user_id) ?? [];
+    let userSubs = subsByUser.get(settings.user_id) ?? [];
     if (userSubs.length === 0) continue;
 
     const checks: Array<{
@@ -284,7 +285,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       const result = await deliverToSubscriptions(userSubs, check.payload, deleteSubscriptionById);
       totalSent += result.sent;
-      totalRemoved += result.removed;
+      totalRemoved += result.removedIds.length;
+      if (result.removedIds.length > 0) {
+        const removedSet = new Set(result.removedIds);
+        userSubs = userSubs.filter((sub) => !removedSet.has(sub.id));
+      }
 
       if (result.sent > 0) {
         await admin.from('reminder_log').upsert(

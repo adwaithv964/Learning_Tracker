@@ -38,8 +38,9 @@ self.addEventListener('push', (event) => {
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: payload.tag,
-      data: { url: payload.url },
-    }),
+      renotify: Boolean(payload.tag),
+      data: { url: payload.url, kind: payload.kind },
+    } as NotificationOptions),
   );
 });
 
@@ -58,11 +59,19 @@ self.addEventListener('notificationclick', (event) => {
 
       const matching = clients.find((client) => client.url.startsWith(self.location.origin));
       if (matching) {
-        if ('navigate' in matching && typeof matching.navigate === 'function') {
-          await matching.navigate(targetUrl);
+        try {
+          if (
+            matching.url !== targetUrl &&
+            'navigate' in matching &&
+            typeof matching.navigate === 'function'
+          ) {
+            await matching.navigate(targetUrl);
+          }
+          await matching.focus();
+          return;
+        } catch {
+          // Fall through to openWindow if the existing Android/browser client cannot focus or navigate
         }
-        await matching.focus();
-        return;
       }
 
       if (self.clients.openWindow) {
