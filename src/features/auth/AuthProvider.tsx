@@ -9,6 +9,7 @@ import { mapAuthError } from './authErrors';
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const ensuredUserIdRef = useRef<string | null>(null);
 
   const syncUserSettings = useCallback(async (nextSession: Session | null) => {
@@ -40,9 +41,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void syncUserSettings(data.session);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       setLoading(false);
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        setPasswordRecovery(false);
+      }
       void syncUserSettings(nextSession);
     });
 
@@ -53,9 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [syncUserSettings]);
 
   const signIn = useCallback(
-    async (email: string, password: string): Promise<AuthActionResult> => {
+    async (email: string, password: string, captchaToken?: string): Promise<AuthActionResult> => {
       if (!supabase) return { error: 'Supabase is not configured.' };
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: captchaToken ? { captchaToken } : undefined,
+      });
       if (error) return { error: mapAuthError(error) };
       if (data.session) await syncUserSettings(data.session);
       return { error: null };
@@ -64,9 +74,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback(
-    async (email: string, password: string): Promise<AuthActionResult> => {
+    async (email: string, password: string, captchaToken?: string): Promise<AuthActionResult> => {
       if (!supabase) return { error: 'Supabase is not configured.' };
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`,
+          ...(captchaToken ? { captchaToken } : {}),
+        },
+      });
       if (error) return { error: mapAuthError(error) };
       if (data.session) {
         await syncUserSettings(data.session);
@@ -77,10 +94,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [syncUserSettings],
   );
 
+  const requestPasswordReset = useCallback(
+    async (email: string, captchaToken?: string): Promise<AuthActionResult> => {
+      if (!supabase) return { error: 'Supabase is not configured.' };
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/login`,
+        ...(captchaToken ? { captchaToken } : {}),
+      });
+      if (error) return { error: mapAuthError(error) };
+      return { error: null };
+    },
+    [],
+  );
+
+  const updatePassword = useCallback(async (newPassword: string): Promise<AuthActionResult> => {
+    if (!supabase) return { error: 'Supabase is not configured.' };
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) return { error: mapAuthError(error) };
+    setPasswordRecovery(false);
+    return { error: null };
+  }, []);
+
   const signOut = useCallback(async (): Promise<AuthActionResult> => {
     if (!supabase) return { error: null };
     const { error } = await supabase.auth.signOut();
     if (error) return { error: mapAuthError(error) };
+    setPasswordRecovery(false);
     ensuredUserIdRef.current = null;
     queryClient.clear();
     return { error: null };
@@ -93,8 +132,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: session?.user ?? null,
         loading,
         configured: isSupabaseConfigured,
+        passwordRecovery,
         signIn,
         signUp,
+        requestPasswordReset,
+        updatePassword,
         signOut,
       }}
     >

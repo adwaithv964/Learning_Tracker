@@ -24,6 +24,13 @@ describe('mapAuthError', () => {
     expect(mapAuthError({ code: 'weak_password' })).toContain('at least 6 characters');
   });
 
+  it('maps invalid or expired captcha errors cleanly', () => {
+    expect(mapAuthError({ code: 'captcha_failed' })).toContain('Security check failed');
+    expect(mapAuthError({ message: 'captcha verification process failed' })).toContain(
+      'Security check failed',
+    );
+  });
+
   it('maps network errors and unknown values safely', () => {
     expect(mapAuthError({ message: 'Failed to fetch' })).toContain('internet connection');
     expect(mapAuthError(null)).toBe('Authentication failed. Please try again.');

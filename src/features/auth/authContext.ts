@@ -11,8 +11,11 @@ export interface AuthContextValue {
   user: User | null;
   loading: boolean;
   configured: boolean;
-  signIn: (email: string, password: string) => Promise<AuthActionResult>;
-  signUp: (email: string, password: string) => Promise<AuthActionResult>;
+  passwordRecovery?: boolean;
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<AuthActionResult>;
+  signUp: (email: string, password: string, captchaToken?: string) => Promise<AuthActionResult>;
+  requestPasswordReset?: (email: string, captchaToken?: string) => Promise<AuthActionResult>;
+  updatePassword?: (newPassword: string) => Promise<AuthActionResult>;
   signOut: () => Promise<AuthActionResult>;
 }
 

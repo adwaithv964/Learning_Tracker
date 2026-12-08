@@ -3,7 +3,7 @@ import { Card, Skeleton } from '../components/ui';
 import { useAuth } from '../features/auth/authContext';
 
 export function ProtectedRoute() {
-  const { user, loading } = useAuth();
+  const { user, loading, passwordRecovery } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -18,7 +18,7 @@ export function ProtectedRoute() {
     );
   }
 
-  if (!user) {
+  if (!user || passwordRecovery) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 

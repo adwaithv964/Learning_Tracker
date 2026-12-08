@@ -34,6 +34,10 @@ export function mapAuthError(error: unknown): string {
     return 'Password must be at least 6 characters long.';
   }
 
+  if (code.includes('captcha') || msg.includes('captcha') || msg.includes('turnstile')) {
+    return 'Security check failed or expired. Complete verification and try again.';
+  }
+
   if (msg.includes('failed to fetch') || msg.includes('network')) {
     return 'Could not reach Supabase. Check your internet connection and try again.';
   }
