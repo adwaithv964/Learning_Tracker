@@ -56,3 +56,15 @@ Run in order. Use Planning mode. After each: test on a 360px screen, commit. Pas
 
 ## Prompt 13: UI polish pass (run before QA)
 "Screenshot every screen at 360, 768 and 1280 px in light and dark. List every inconsistency (spacing, font sizes, colours not from tokens, misaligned items, missing empty/loading/error states, awkward touch targets). Fix them all using only the UI kit. Also check the checkbox animation, bottom sheet behaviour and keyboard focus rings. Show me a before/after summary."
+
+## Prompt 14: Scheduled push reminders
+"Use the new-feature skill. Task: evening Web Push reminders ("Review today" and "Plan tomorrow"). Follow GEMINI.md, .agents/rules/*, docs/design.md and docs/release.md.
+
+- Use the existing push_subscriptions table and user_settings fields review_reminder (default 21:00) and plan_reminder (default 21:30) in the user's timezone. Additive migrations only (reminder_log table with RLS).
+- Client: Settings > Notifications card from the UI kit: enable/disable toggle, two reminder times, 'Send test notification' button, clear states for default / granted / denied / unsupported (plus iPhone Home Screen note). Subscribe with Push API (VITE_VAPID_PUBLIC_KEY) and save via typed data layer.
+- Service worker: handle push and notificationclick (/review for review, /plan for plan, focus existing window if open) while keeping the PWA update flow intact.
+- Server: Supabase Edge Function send-reminders scheduled every 5 minutes (pg_cron + pg_net), skipping users who already reviewed today or planned tomorrow, pruning 404/410 subscriptions, and deduplicating via reminder_log.
+- Docs: docs/push-setup.md, update About & guide, and add unit tests for timezone/midnight reminder logic."
+
+## Prompt 15: Offline edit and sync queue
+*(Awaiting full prompt text. Must follow `docs/release.md`: backward-compatible database migrations only—add columns/tables, never rename or drop in the same release—and keep the PWA update flow working.)*

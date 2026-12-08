@@ -54,6 +54,7 @@ describe('AboutPage', () => {
     expect(screen.getByText('How do I switch theme?')).toBeInTheDocument();
 
     expect(screen.getByRole('heading', { name: 'Coming later' })).toBeInTheDocument();
+    expect(screen.queryByText('Scheduled push reminders:')).not.toBeInTheDocument();
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByText(/LearnFlow v\d+\.\d+\.\d+ built \d{4}-\d{2}-\d{2}/)).toBeInTheDocument();
     expect(within(footer).getByRole('link', { name: 'Open Settings' })).toHaveAttribute(

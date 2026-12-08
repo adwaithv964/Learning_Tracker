@@ -105,6 +105,15 @@ importers:
       vitest:
         specifier: ^3.2.4
         version: 3.2.7(jiti@1.21.7)(jsdom@27.4.0)(terser@5.51.4)
+      workbox-core:
+        specifier: 7.4.1
+        version: 7.4.1
+      workbox-precaching:
+        specifier: 7.4.1
+        version: 7.4.1
+      workbox-routing:
+        specifier: 7.4.1
+        version: 7.4.1
       workbox-window:
         specifier: ^7.4.1
         version: 7.4.1

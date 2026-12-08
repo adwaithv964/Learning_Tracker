@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { todayInTimezone } from '../../lib/date';
 import {
   deleteAllUserData,
   fetchAllUserData,
   useCreateHabit,
   useCreateHabitsBulk,
+  useDeletePushSubscriptionByEndpoint,
   useHabits,
+  usePushSubscriptions,
   useUpdateHabit,
   useUpdateUserSettings,
+  useUpsertPushSubscription,
   useUserSettings,
   type Habit,
 } from '../../lib/db';
@@ -18,6 +21,17 @@ import {
 } from '../../lib/logic/export';
 import { getReorderSwap } from '../../lib/logic/resources';
 import { buildDefaultHabitInputs } from '../../lib/logic/stats';
+import {
+  getBrowserPushEndpoint,
+  getNotificationPermissionState,
+  getVapidPublicKey,
+  isIosBrowser,
+  isStandalonePwa,
+  sendTestPushNotification,
+  subscribeBrowserPush,
+  unsubscribeBrowserPush,
+  type PushPermissionState,
+} from '../../lib/push';
 import { saveTheme, type ThemePreference } from '../../lib/theme';
 
 export function useSettingsScreen(
@@ -26,7 +40,10 @@ export function useSettingsScreen(
 ) {
   const settingsQuery = useUserSettings(userId);
   const habitsQuery = useHabits(userId);
+  const pushSubsQuery = usePushSubscriptions(userId);
   const updateSettings = useUpdateUserSettings(userId);
+  const upsertPushSub = useUpsertPushSubscription(userId);
+  const deletePushSubByEndpoint = useDeletePushSubscriptionByEndpoint(userId);
   const createHabit = useCreateHabit(userId);
   const createHabitsBulk = useCreateHabitsBulk(userId);
   const updateHabit = useUpdateHabit(userId);
@@ -35,9 +52,33 @@ export function useSettingsScreen(
     null,
   );
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [pushPermission, setPushPermission] = useState<PushPermissionState>(() =>
+    getNotificationPermissionState(),
+  );
+  const [browserEndpoint, setBrowserEndpoint] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getBrowserPushEndpoint()
+      .then((endpoint) => {
+        if (active) setBrowserEndpoint(endpoint);
+      })
+      .catch(() => {
+        if (active) setBrowserEndpoint(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const settings = settingsQuery.data ?? null;
   const habits = useMemo(() => habitsQuery.data ?? [], [habitsQuery.data]);
+  const pushSubs = useMemo(() => pushSubsQuery.data ?? [], [pushSubsQuery.data]);
+  const isDeviceSubscribed = Boolean(
+    browserEndpoint && pushSubs.some((sub) => sub.endpoint === browserEndpoint),
+  );
+  const vapidPublicKey = getVapidPublicKey();
+  const showIosHomeScreenNote = isIosBrowser() && !isStandalonePwa();
   const activeHabits = useMemo(() => habits.filter((h) => !h.archived), [habits]);
   const archivedHabits = useMemo(() => habits.filter((h) => h.archived), [habits]);
 
@@ -106,16 +147,68 @@ export function useSettingsScreen(
       await signOut();
     });
 
+  const handleTogglePushSubscription = () =>
+    runAction('push-toggle', async () => {
+      if (isDeviceSubscribed || browserEndpoint) {
+        const removedEndpoint = (await unsubscribeBrowserPush()) ?? browserEndpoint;
+        if (removedEndpoint) {
+          await deletePushSubByEndpoint.mutateAsync(removedEndpoint);
+        }
+        setBrowserEndpoint(null);
+        setPushPermission(getNotificationPermissionState());
+        setFeedback({ tone: 'success', text: 'Push reminders disabled on this device.' });
+        return;
+      }
+
+      if (!vapidPublicKey) {
+        throw new Error('VITE_VAPID_PUBLIC_KEY is not configured.');
+      }
+
+      const result = await subscribeBrowserPush(vapidPublicKey);
+      setPushPermission(result.permission);
+      if (result.permission !== 'granted' || !result.subscription) {
+        throw new Error('Notification permission was not granted.');
+      }
+      await upsertPushSub.mutateAsync(result.subscription);
+      setBrowserEndpoint(result.subscription.endpoint);
+      setFeedback({ tone: 'success', text: 'Push reminders enabled on this device.' });
+    });
+
+  const handleSaveReminderTimes = (input: { review_reminder: string; plan_reminder: string }) =>
+    runAction(
+      'push-times',
+      async () => {
+        await updateSettings.mutateAsync(input);
+      },
+      'Reminder times saved.',
+    );
+
+  const handleSendTestPush = () =>
+    runAction(
+      'push-test',
+      async () => {
+        await sendTestPushNotification();
+      },
+      'Test notification sent.',
+    );
+
   return {
     settingsQuery,
     habitsQuery,
     settings,
     activeHabits,
     archivedHabits,
+    pushPermission,
+    isDeviceSubscribed,
+    vapidConfigured: Boolean(vapidPublicKey),
+    showIosHomeScreenNote,
     feedback,
     setFeedback,
     busyAction,
     handleSavePreferences,
+    handleTogglePushSubscription,
+    handleSaveReminderTimes,
+    handleSendTestPush,
     handleAddHabit: (name: string) =>
       runAction('habit-add', async () => {
         await createHabit.mutateAsync({ name, sort: activeHabits.length });

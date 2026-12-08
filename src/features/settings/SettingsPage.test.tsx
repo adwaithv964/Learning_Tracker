@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Habit, UserSettings } from '../../lib/db';
+import type { PushPermissionState } from '../../lib/push';
 import { AuthContext, type AuthContextValue } from '../auth/authContext';
 import { SettingsPage } from './SettingsPage';
 
@@ -10,12 +11,36 @@ const UID = '11111111-1111-4111-8111-111111111111';
 const NOW = '2026-12-07T00:00:00Z';
 
 const mockUpdateSettings = vi.fn();
+const mockUpsertPushSub = vi.fn();
+const mockDeletePushSub = vi.fn();
 const mockCreateHabit = vi.fn();
 const mockCreateHabitsBulk = vi.fn();
 const mockUpdateHabit = vi.fn();
 const mockFetchAll = vi.fn();
 const mockDeleteAll = vi.fn();
 const mockSignOut = vi.fn();
+
+const mockPushLib = {
+  getVapidPublicKey: vi.fn(() => 'BEl6TestVapidKey'),
+  isIosBrowser: vi.fn(() => false),
+  isStandalonePwa: vi.fn(() => false),
+  getNotificationPermissionState: vi.fn((): PushPermissionState => 'default'),
+  getBrowserPushEndpoint: vi.fn().mockResolvedValue(null),
+  subscribeBrowserPush: vi.fn(),
+  unsubscribeBrowserPush: vi.fn(),
+  sendTestPushNotification: vi.fn(),
+};
+
+vi.mock('../../lib/push', () => ({
+  getVapidPublicKey: () => mockPushLib.getVapidPublicKey(),
+  isIosBrowser: () => mockPushLib.isIosBrowser(),
+  isStandalonePwa: () => mockPushLib.isStandalonePwa(),
+  getNotificationPermissionState: () => mockPushLib.getNotificationPermissionState(),
+  getBrowserPushEndpoint: () => mockPushLib.getBrowserPushEndpoint(),
+  subscribeBrowserPush: (...args: unknown[]) => mockPushLib.subscribeBrowserPush(...args),
+  unsubscribeBrowserPush: () => mockPushLib.unsubscribeBrowserPush(),
+  sendTestPushNotification: () => mockPushLib.sendTestPushNotification(),
+}));
 
 const SETTINGS: UserSettings = {
   user_id: UID,
@@ -30,10 +55,14 @@ const SETTINGS: UserSettings = {
 };
 
 let mockHabits: Habit[] = [];
+let mockPushSubs: Array<{ id: string; user_id: string; endpoint: string; keys: Record<string, unknown>; created_at: string; updated_at: string }> = [];
 
 vi.mock('../../lib/db', () => ({
   useUserSettings: () => ({ data: SETTINGS, isLoading: false, isError: false, refetch: vi.fn() }),
   useUpdateUserSettings: () => ({ mutateAsync: mockUpdateSettings, isPending: false }),
+  usePushSubscriptions: () => ({ data: mockPushSubs, isLoading: false, isError: false }),
+  useUpsertPushSubscription: () => ({ mutateAsync: mockUpsertPushSub, isPending: false }),
+  useDeletePushSubscriptionByEndpoint: () => ({ mutateAsync: mockDeletePushSub, isPending: false }),
   useHabits: () => ({ data: mockHabits, isLoading: false, isError: false }),
   useCreateHabit: () => ({ mutateAsync: mockCreateHabit, isPending: false }),
   useCreateHabitsBulk: () => ({ mutateAsync: mockCreateHabitsBulk, isPending: false }),
@@ -73,6 +102,12 @@ describe('SettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSignOut.mockResolvedValue({ error: null });
+    mockPushLib.getVapidPublicKey.mockReturnValue('BEl6TestVapidKey');
+    mockPushLib.isIosBrowser.mockReturnValue(false);
+    mockPushLib.isStandalonePwa.mockReturnValue(false);
+    mockPushLib.getNotificationPermissionState.mockReturnValue('default');
+    mockPushLib.getBrowserPushEndpoint.mockResolvedValue(null);
+    mockPushSubs = [];
     mockHabits = [
       { id: 'h1', user_id: UID, name: 'Python 25 min', sort: 0, archived: false, updated_at: NOW },
     ];
@@ -146,5 +181,82 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }));
     await waitFor(() => expect(mockDeleteAll).toHaveBeenCalledWith(UID));
     expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('enables push reminders, saves reminder times, sends test notification, and unsubscribes', async () => {
+    mockPushLib.subscribeBrowserPush.mockResolvedValue({
+      permission: 'granted',
+      subscription: {
+        endpoint: 'https://push.example/sub-1',
+        keys: { p256dh: 'k1', auth: 'k2' },
+      },
+    });
+    mockUpsertPushSub.mockResolvedValue({});
+    mockUpdateSettings.mockResolvedValue(SETTINGS);
+    mockPushLib.sendTestPushNotification.mockResolvedValue(undefined);
+    mockPushLib.unsubscribeBrowserPush.mockResolvedValue('https://push.example/sub-1');
+    mockDeletePushSub.mockResolvedValue(undefined);
+
+    renderSettings();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enable reminders' }));
+    await waitFor(() =>
+      expect(mockUpsertPushSub).toHaveBeenCalledWith({
+        endpoint: 'https://push.example/sub-1',
+        keys: { p256dh: 'k1', auth: 'k2' },
+      }),
+    );
+
+    fireEvent.change(screen.getByLabelText('Review today reminder'), {
+      target: { value: '20:45' },
+    });
+    fireEvent.change(screen.getByLabelText('Plan tomorrow reminder'), {
+      target: { value: '21:15' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save reminder times' }));
+    await waitFor(() =>
+      expect(mockUpdateSettings).toHaveBeenCalledWith({
+        review_reminder: '20:45:00',
+        plan_reminder: '21:15:00',
+      }),
+    );
+
+    // Simulate active subscription from DB so Disable and Send test buttons enable
+    mockPushSubs = [
+      {
+        id: 'sub-1',
+        user_id: UID,
+        endpoint: 'https://push.example/sub-1',
+        keys: { p256dh: 'k1', auth: 'k2' },
+        created_at: NOW,
+        updated_at: NOW,
+      },
+    ];
+    mockPushLib.getNotificationPermissionState.mockReturnValue('granted');
+    mockPushLib.getBrowserPushEndpoint.mockResolvedValue('https://push.example/sub-1');
+    renderSettings();
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Send test notification' })[1]).toBeEnabled(),
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Send test notification' })[1]);
+    await waitFor(() => expect(mockPushLib.sendTestPushNotification).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Disable reminders' }));
+    await waitFor(() =>
+      expect(mockDeletePushSub).toHaveBeenCalledWith('https://push.example/sub-1'),
+    );
+  });
+
+  it('shows iPhone Home Screen instruction when push is unsupported on iOS Safari', () => {
+    mockPushLib.getNotificationPermissionState.mockReturnValue('unsupported');
+    mockPushLib.isIosBrowser.mockReturnValue(true);
+    mockPushLib.isStandalonePwa.mockReturnValue(false);
+
+    renderSettings();
+
+    expect(
+      screen.getByText(/On iPhone or iPad, add LearnFlow to your Home Screen first/i),
+    ).toBeInTheDocument();
   });
 });

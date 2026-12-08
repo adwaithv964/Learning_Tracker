@@ -49,3 +49,16 @@ export async function deletePushSubscription(id: string): Promise<void> {
   const { error } = await client.from('push_subscriptions').delete().eq('id', id);
   if (error) throw normalizeDbError(error);
 }
+
+export async function deletePushSubscriptionByEndpoint(
+  userId: string,
+  endpoint: string,
+): Promise<void> {
+  const client = getSupabaseClient();
+  const { error } = await client
+    .from('push_subscriptions')
+    .delete()
+    .eq('user_id', userId)
+    .eq('endpoint', endpoint);
+  if (error) throw normalizeDbError(error);
+}

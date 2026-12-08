@@ -281,10 +281,11 @@ export const PAGE_GUIDES: readonly PageGuide[] = [
     ],
     icon: Settings,
     purpose:
-      'Adjust your theme, timezone, resource and card limits, manage habits, export or print your records, or sign out.',
+      'Adjust your theme, timezone, resource and card limits, evening push reminders, habits, exports, print sheets, or sign out.',
     steps: [
       'Account: check which email is signed in and tap "Sign out" when needed.',
       'Preferences: choose Theme (Light, Dark, or System), pick your Timezone, set Max active resources (1 to 10), and set Daily review card limit (1 to 200), then tap "Save preferences".',
+      'Notifications: turn on evening reminders on this device, pick your Review today and Plan tomorrow times, and send a test notification (on iPhone, install LearnFlow to your Home Screen first).',
       'Habits: add new habits, rename them, move them up or down, or archive and restore habits you are taking a break from.',
       'Export & print: download a full JSON backup or spreadsheet-ready CSV file, or open the Daily and Monthly print views.',
       'Danger zone: tap "Delete my data" and confirm if you want to erase all your app data and sign out.',
@@ -432,10 +433,6 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
 ];
 
 export const COMING_LATER_ITEMS: readonly ComingLaterItem[] = [
-  {
-    title: 'Scheduled push reminders',
-    detail: 'Evening Web Push notifications to remind you to review today and plan tomorrow.',
-  },
   {
     title: 'Offline edit & sync queue',
     detail: 'Local caching and an outbox queue so changes made offline sync when you reconnect.',

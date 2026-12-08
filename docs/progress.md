@@ -14,4 +14,6 @@
 - [x] 13 UI polish pass (Prompt 13 in prompts.md)
 - [x] 11 QA and security (Prompt 11)
 - [ ] 12 Deploy (Prompt 12)
-- [ ] 14 About & guide
+- [ ] 14 Scheduled push reminders (Prompt 14)
+- [ ] 15 Offline edit and sync queue (Prompt 15)
+- [ ] About & guide

@@ -64,6 +64,7 @@ const DELETE_ORDER = [
   'daily_plans',
   'resource_steps',
   'resources',
+  'reminder_log',
   'push_subscriptions',
   'user_settings',
 ] as const;

@@ -3,6 +3,7 @@ import { Button, Card, LinkButton, Skeleton, Toast } from '../../components/ui';
 import { useAuth } from '../auth/authContext';
 import { DataActionsCard } from './DataActionsCard';
 import { ManageHabitsCard } from './ManageHabitsCard';
+import { NotificationsCard } from './NotificationsCard';
 import { PreferencesCard } from './PreferencesCard';
 import { useSettingsScreen } from './useSettingsScreen';
 
@@ -64,6 +65,18 @@ export function SettingsPage() {
         settings={s.settings}
         saving={s.busyAction === 'prefs'}
         onSave={s.handleSavePreferences}
+      />
+
+      <NotificationsCard
+        settings={s.settings}
+        permission={s.pushPermission}
+        subscribed={s.isDeviceSubscribed}
+        vapidConfigured={s.vapidConfigured}
+        showIosHomeScreenNote={s.showIosHomeScreenNote}
+        busyAction={s.busyAction}
+        onToggleSubscription={s.handleTogglePushSubscription}
+        onSaveTimes={s.handleSaveReminderTimes}
+        onSendTest={s.handleSendTestPush}
       />
 
       <ManageHabitsCard
