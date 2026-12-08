@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3,
   BookOpen,
@@ -14,7 +14,7 @@ import {
 import { AppBar, BottomNav, IconButton, Sidebar, type NavItem } from '../components/ui';
 import { useAuth } from '../features/auth/authContext';
 import { PwaStatusBar } from '../features/pwa/PwaStatusBar';
-import { useUserSettings } from '../lib/db';
+import { useUpdateUserSettings, useUserSettings } from '../lib/db';
 import {
   applyTheme,
   getStoredTheme,
@@ -32,14 +32,23 @@ const NAV_ITEMS: readonly NavItem[] = [
   { to: '/stats', label: 'Stats', icon: BarChart3 },
 ];
 
-export function AppLayout() {
+export function AppLayout({ children }: { children?: ReactNode } = {}) {
+  const { pathname, hash } = useLocation();
   const { user } = useAuth();
   const settingsQuery = useUserSettings(user?.id);
+  const updateSettings = useUpdateUserSettings(user?.id ?? '');
   const [theme, setTheme] = useState<ThemePreference>(() => getStoredTheme());
+  const localTogglePendingRef = useRef(false);
+
+  useEffect(() => {
+    if (import.meta.env.MODE !== 'test' && !hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash]);
 
   useEffect(() => {
     const dbTheme = settingsQuery.data?.theme;
-    if (dbTheme) {
+    if (dbTheme && !localTogglePendingRef.current) {
       setTheme(dbTheme);
       saveTheme(dbTheme);
     }
@@ -58,6 +67,16 @@ export function AppLayout() {
     const next = toggleThemeValue(theme);
     setTheme(next);
     saveTheme(next);
+    if (!user?.id) return;
+    localTogglePendingRef.current = true;
+    void updateSettings
+      .mutateAsync({ theme: next })
+      .catch(() => {
+        // Keep the user's chosen theme in localStorage if offline or DB write fails
+      })
+      .finally(() => {
+        localTogglePendingRef.current = false;
+      });
   };
 
   const effective = resolveEffectiveTheme(theme);
@@ -136,7 +155,7 @@ export function AppLayout() {
 
         <main className="flex-1 w-full max-w-[960px] mx-auto px-4 pt-4 pb-24 lg:py-6">
           <PwaStatusBar />
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
 
         <BottomNav items={NAV_ITEMS} />

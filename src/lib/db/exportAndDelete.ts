@@ -78,6 +78,7 @@ export async function deleteAllUserData(userId: string): Promise<void> {
     window.localStorage.removeItem(`learnflow-seed-imported:${userId}`);
     window.localStorage.removeItem(`learnflow-habits-seeded:${userId}`);
     window.localStorage.removeItem(`learnflow-pomodoro:${userId}`);
+    window.localStorage.removeItem(`learnflow-welcome-dismissed:${userId}`);
   } catch {
     // Ignore restricted localStorage environments
   }

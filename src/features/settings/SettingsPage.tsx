@@ -83,18 +83,18 @@ export function SettingsPage() {
         onDeleteAll={s.handleDeleteAllData}
       />
 
-      <Card className="flex flex-wrap items-center justify-between gap-3">
+      <Card className="flex flex-wrap items-center justify-between gap-3 lg:hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <Info size={20} strokeWidth={1.75} className="text-accent shrink-0" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-text">About LearnFlow</p>
+            <p className="text-sm font-semibold text-text">What is LearnFlow?</p>
             <p className="text-xs text-text-muted">
-              Read the daily workflow and step-by-step guide for every page.
+              Read the daily loop, FAQ, and step-by-step guide for every page.
             </p>
           </div>
         </div>
         <LinkButton to="/about" variant="secondary" size="sm" className="shrink-0">
-          Open guide
+          About &amp; guide
         </LinkButton>
       </Card>
     </section>

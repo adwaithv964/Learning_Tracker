@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { addDays, todayInTimezone } from '../../lib/date';
 import {
   useCreateStudySession,
@@ -15,6 +15,11 @@ import {
 } from '../../lib/db';
 import { isEveningReviewWindow } from '../../lib/logic/pomodoro';
 import { computeStreak } from '../../lib/logic/streak';
+import {
+  dismissWelcome,
+  hasDismissedWelcome,
+  isFirstRunEmptyWorkspace,
+} from '../../lib/logic/welcome';
 
 export function useTodayScreen(userId: string) {
   const settingsQuery = useUserSettings(userId);
@@ -36,17 +41,45 @@ export function useTodayScreen(userId: string) {
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(
     null,
   );
+  const [welcomeDismissed, setWelcomeDismissed] = useState(() => hasDismissedWelcome(userId));
+
+  useEffect(() => {
+    setWelcomeDismissed(hasDismissedWelcome(userId));
+  }, [userId]);
 
   const tasks = useMemo(() => tasksQuery.data ?? [], [tasksQuery.data]);
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
   const resources = useMemo(() => resourcesQuery.data ?? [], [resourcesQuery.data]);
   const todayMinutes = useMemo(() => sessions.reduce((sum, s) => sum + s.minutes, 0), [sessions]);
+  const dueCount = dueCardsQuery.data?.length ?? 0;
   const streak = useMemo(
     () => computeStreak(statsQuery.data ?? [], today),
     [statsQuery.data, today],
   );
 
   const showEveningBanner = isEveningReviewWindow(timezone) && !planQuery.data?.reviewed_at;
+  const allLoaded =
+    !planQuery.isLoading &&
+    !tasksQuery.isLoading &&
+    !resourcesQuery.isLoading &&
+    !statsQuery.isLoading &&
+    !dueCardsQuery.isLoading;
+  const showWelcomeCard =
+    allLoaded &&
+    !welcomeDismissed &&
+    isFirstRunEmptyWorkspace({
+      hasPlan: Boolean(planQuery.data),
+      taskCount: tasks.length,
+      resourceCount: resources.length,
+      statsCount: statsQuery.data?.length ?? 0,
+      dueCount,
+      todayMinutes,
+    });
+
+  const handleDismissWelcome = () => {
+    dismissWelcome(userId);
+    setWelcomeDismissed(true);
+  };
 
   const toggleTaskDone = async (task: Task) => {
     setFeedback(null);
@@ -90,10 +123,12 @@ export function useTodayScreen(userId: string) {
     tasks,
     resources,
     priorities: planQuery.data?.priorities ?? [],
-    dueCount: dueCardsQuery.data?.length ?? 0,
+    dueCount,
     todayMinutes,
     streak,
     showEveningBanner,
+    showWelcomeCard,
+    dismissWelcomeCard: handleDismissWelcome,
     feedback,
     setFeedback,
     updatingTask: updateTask.isPending,

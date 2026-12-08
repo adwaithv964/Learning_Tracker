@@ -6,6 +6,7 @@ import { PomodoroCard } from './PomodoroCard';
 import { TodaySidebarCards } from './TodaySidebarCards';
 import { TodayTasksCard } from './TodayTasksCard';
 import { useTodayScreen } from './useTodayScreen';
+import { WelcomeCard } from './WelcomeCard';
 
 export function TodayPage() {
   const { user } = useAuth();
@@ -56,6 +57,8 @@ export function TodayPage() {
         />
       ) : null}
 
+      {s.showWelcomeCard ? <WelcomeCard onDismiss={s.dismissWelcomeCard} /> : null}
+
       {s.showEveningBanner ? (
         <Card className="flex items-center justify-between gap-3 border-accent">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -97,13 +100,13 @@ export function TodayPage() {
         </div>
       </div>
 
-      <Card className="flex flex-wrap items-center justify-between gap-3">
+      <Card className="flex flex-wrap items-center justify-between gap-3 lg:hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <Info size={20} strokeWidth={1.75} className="text-accent shrink-0" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-text">New to LearnFlow?</p>
+            <p className="text-sm font-semibold text-text">What is LearnFlow?</p>
             <p className="text-xs text-text-muted">
-              Learn how the daily loop works and how to use every page.
+              Read the quick start and step-by-step guide for every page.
             </p>
           </div>
         </div>

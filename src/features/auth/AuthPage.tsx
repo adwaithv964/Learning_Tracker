@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Card, Skeleton } from '../../components/ui';
 import { turnstileConfig } from '../../lib/turnstile';
 import { useAuth } from './authContext';
@@ -91,6 +91,16 @@ export function AuthPage({ turnstileSiteKey = turnstileConfig.siteKey }: AuthPag
             requestPasswordReset={requestPasswordReset}
           />
         )}
+
+        <p className="text-center text-xs text-text-muted">
+          New to LearnFlow?{' '}
+          <Link
+            to="/about"
+            className="text-accent font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+          >
+            Read what it is &amp; how to use
+          </Link>
+        </p>
       </div>
     </div>
   );

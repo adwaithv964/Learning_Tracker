@@ -151,4 +151,26 @@ describe('TodayPage', () => {
       ),
     );
   });
+
+  it('shows mobile-only About & guide card hidden on desktop and dismisses Welcome card on first run', () => {
+    mockPlan = null;
+    mockTasks = [];
+    mockDueCount = 0;
+
+    renderToday();
+
+    const guideLink = screen.getByRole('link', { name: 'About & guide' });
+    expect(guideLink).toHaveAttribute('href', '/about');
+    expect(guideLink.closest('div')).toHaveClass('lg:hidden');
+
+    expect(screen.getByRole('heading', { name: 'Welcome to LearnFlow' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Quick start' })).toHaveAttribute(
+      'href',
+      '/about#quick-start',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss welcome card' }));
+    expect(screen.queryByRole('heading', { name: 'Welcome to LearnFlow' })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem(`learnflow-welcome-dismissed:${UID}`)).toBe('true');
+  });
 });

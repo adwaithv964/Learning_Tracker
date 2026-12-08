@@ -77,10 +77,48 @@ test('smoke flow: login, add resource, plan tomorrow, review & carry over, make 
   await page.getByRole('button', { name: /Got it/i }).click();
   await expect(page.getByText('No cards due right now. You are all caught up.')).toBeVisible();
 
-  // 6. Stats: 8 seeded habits, toggle grid cell, check score updates
+  // 6. Stats: starts empty, load common habits, toggle grid cell, check score updates
   await page.getByRole('link', { name: 'Stats' }).click();
   await expect(page.getByText('Monthly habit grid')).toBeVisible();
-  await expect(page.getByText('Python 25 min')).toBeVisible();
-  await page.getByRole('button', { name: `Python 25 min on ${today}` }).click();
+  await page.getByRole('button', { name: 'Load common habits' }).click();
+  await expect(page.getByText('Study 25 min')).toBeVisible();
+  await page.getByRole('button', { name: `Study 25 min on ${today}` }).click();
   await expect(page.getByText('1/10')).toBeVisible();
+
+  // 7. About & guide: works from Today (mobile) and Sidebar (laptop)
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
+  await page.getByRole('link', { name: 'About & guide' }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('heading', { name: 'What is LearnFlow?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quick start (5 steps)' })).toBeVisible();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page
+    .getByRole('navigation', { name: 'Sidebar navigation' })
+    .getByRole('link', { name: 'Today', exact: true })
+    .click();
+  await expect(page.getByRole('main').getByRole('link', { name: 'About & guide' })).toBeHidden();
+  await page.getByRole('complementary').getByRole('link', { name: 'About & guide' }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('heading', { name: 'The daily loop' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Frequently asked questions' })).toBeVisible();
+
+  // 8. Theme persistence: switch to dark mode, reload, stays dark; switch to light, reload, stays light
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+
+  expect(errors).toEqual([]);
 });

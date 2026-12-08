@@ -1,3 +1,4 @@
+export { Accordion, type AccordionProps } from './Accordion';
 export { AppBar, type AppBarProps } from './AppBar';
 export { BottomNav, type BottomNavProps, type NavItem } from './BottomNav';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';

@@ -3,6 +3,7 @@ import { BookOpen } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  Accordion,
   Button,
   Checkbox,
   ChoiceChip,
@@ -152,5 +153,19 @@ describe('UI kit components', () => {
 
     unmount();
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('toggles Accordion expanded state and panel visibility', () => {
+    const onToggle = vi.fn();
+    render(
+      <Accordion id="demo" title="Demo section" open={false} onToggle={onToggle}>
+        <p>Inside accordion</p>
+      </Accordion>,
+    );
+
+    const btn = screen.getByRole('button', { name: 'Demo section' });
+    expect(btn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(btn);
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 });

@@ -118,7 +118,9 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(mockCreateHabitsBulk).toHaveBeenCalledTimes(1));
     expect(mockCreateHabitsBulk.mock.calls[0]?.[0]).toHaveLength(8);
 
-    expect(screen.getByRole('link', { name: 'Open guide' })).toHaveAttribute('href', '/about');
+    const guideLink = screen.getByRole('link', { name: 'About & guide' });
+    expect(guideLink).toHaveAttribute('href', '/about');
+    expect(guideLink.closest('div')).toHaveClass('lg:hidden');
   });
 
   it('exports JSON and deletes user data with confirmation', async () => {

@@ -7,6 +7,8 @@ import { AppRoutes } from './routes';
 import { AuthContext, type AuthContextValue } from '../features/auth/authContext';
 import { THEME_STORAGE_KEY } from '../lib/theme';
 
+const mockUpdateSettings = vi.fn().mockResolvedValue({});
+
 vi.mock('../lib/db', () => ({
   useUserSettings: () => ({
     data: {
@@ -24,7 +26,7 @@ vi.mock('../lib/db', () => ({
     isError: false,
     refetch: vi.fn(),
   }),
-  useUpdateUserSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateUserSettings: () => ({ mutateAsync: mockUpdateSettings, isPending: false }),
   useHabits: () => ({ data: [], isLoading: false, isError: false }),
   useCreateHabit: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCreateHabitsBulk: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -72,6 +74,7 @@ function renderWithAuth(overrides: Partial<AuthContextValue> = {}, initialPath =
 
 describe('App routing and shell', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
   });
@@ -105,13 +108,20 @@ describe('App routing and shell', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
   });
 
-  it('toggles dark mode and persists it in localStorage', () => {
+  it('toggles dark mode and persists it in localStorage and user settings', async () => {
     renderWithAuth();
     const toggle = screen.getAllByRole('button', { name: 'Switch to dark theme' })[0];
     fireEvent.click(toggle);
 
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalledWith({ theme: 'dark' }));
+  });
+
+  it('renders /about even when signed out with a Sign in action', () => {
+    renderWithAuth({ user: null }, '/about');
+    expect(screen.getByRole('heading', { name: 'What is LearnFlow?' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute('href', '/login');
   });
 
   it('renders the dev UI showcase at /dev/ui in dev mode', () => {
@@ -119,17 +129,18 @@ describe('App routing and shell', () => {
     expect(screen.getByRole('heading', { name: 'UI Kit Showcase' })).toBeInTheDocument();
   });
 
-  it('navigates to About & guide from Today and sidebar', () => {
+  it('navigates to About & guide from Today and sidebar and opens hash targets', () => {
     renderWithAuth();
     const sidebarNav = screen.getByRole('navigation', { name: 'Sidebar navigation' });
     const sidebarContainer = sidebarNav.parentElement!;
-    expect(within(sidebarContainer).getByRole('link', { name: 'About & guide' })).toHaveAttribute(
-      'href',
-      '/about',
-    );
+    const sidebarAboutLinks = within(sidebarContainer).getAllByRole('link', {
+      name: 'About & guide',
+    });
+    expect(sidebarAboutLinks).toHaveLength(1);
+    expect(sidebarAboutLinks[0]).toHaveAttribute('href', '/about');
 
     const aboutLinks = screen.getAllByRole('link', { name: 'About & guide' });
     fireEvent.click(aboutLinks[aboutLinks.length - 1]);
-    expect(screen.getByRole('heading', { name: 'About LearnFlow' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'What is LearnFlow?' })).toBeInTheDocument();
   });
 });
