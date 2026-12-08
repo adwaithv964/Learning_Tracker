@@ -10,36 +10,18 @@ import type {
 } from '../db';
 
 export const DEFAULT_HABITS: readonly string[] = [
-  'Python 25 min',
-  'Lab or hands-on',
-  'Course or reading',
+  'Study 25 min',
+  'Hands-on practice',
+  'Reading or course',
   'Notes in own words',
-  'Spaced review done',
+  'Spaced review',
   'Exercise 20 min',
   'Slept 7h+',
-  'Social media under limit',
+  'Distractions under limit',
 ];
 
 export function buildDefaultHabitInputs(): CreateHabitInput[] {
   return DEFAULT_HABITS.map((name, sort) => ({ name, sort, archived: false }));
-}
-
-const HABITS_SEEDED_PREFIX = 'learnflow-habits-seeded:';
-
-export function hasHabitsSeeded(userId: string): boolean {
-  try {
-    return window.localStorage.getItem(`${HABITS_SEEDED_PREFIX}${userId}`) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-export function markHabitsSeeded(userId: string): void {
-  try {
-    window.localStorage.setItem(`${HABITS_SEEDED_PREFIX}${userId}`, 'true');
-  } catch {
-    // Ignore storage restrictions
-  }
 }
 
 export interface DailyMinutesPoint {

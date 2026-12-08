@@ -27,6 +27,7 @@ vi.mock('../lib/db', () => ({
   useUpdateUserSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useHabits: () => ({ data: [], isLoading: false, isError: false }),
   useCreateHabit: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateHabitsBulk: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateHabit: () => ({ mutateAsync: vi.fn(), isPending: false }),
   fetchAllUserData: vi.fn(),
   deleteAllUserData: vi.fn(),
@@ -116,5 +117,19 @@ describe('App routing and shell', () => {
   it('renders the dev UI showcase at /dev/ui in dev mode', () => {
     renderWithAuth({ user: null }, '/dev/ui');
     expect(screen.getByRole('heading', { name: 'UI Kit Showcase' })).toBeInTheDocument();
+  });
+
+  it('navigates to About & guide from Today and sidebar', () => {
+    renderWithAuth();
+    const sidebarNav = screen.getByRole('navigation', { name: 'Sidebar navigation' });
+    const sidebarContainer = sidebarNav.parentElement!;
+    expect(within(sidebarContainer).getByRole('link', { name: 'About & guide' })).toHaveAttribute(
+      'href',
+      '/about',
+    );
+
+    const aboutLinks = screen.getAllByRole('link', { name: 'About & guide' });
+    fireEvent.click(aboutLinks[aboutLinks.length - 1]);
+    expect(screen.getByRole('heading', { name: 'About LearnFlow' })).toBeInTheDocument();
   });
 });

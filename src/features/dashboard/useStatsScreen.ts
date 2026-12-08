@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { addDays, endOfMonth, startOfMonth, todayInTimezone, type IsoDate } from '../../lib/date';
 import {
   useAllStudySessions,
+  useCreateHabit,
   useCreateHabitsBulk,
   useDailyStats,
   useHabitLogsRange,
@@ -18,8 +19,6 @@ import {
   buildTopResourceMinutes,
   buildWeeklyCardsReviewedSeries,
   buildWeeklyTasksRateSeries,
-  hasHabitsSeeded,
-  markHabitsSeeded,
   shiftMonth,
 } from '../../lib/logic/stats';
 import { computeStreak } from '../../lib/logic/streak';
@@ -32,7 +31,6 @@ export function useStatsScreen(userId: string) {
   const [selectedMonth, setSelectedMonth] = useState<IsoDate | null>(null);
   const monthAnchor = selectedMonth ?? startOfMonth(today);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const seededRef = useRef(false);
 
   const monthStart = useMemo(() => startOfMonth(monthAnchor), [monthAnchor]);
   const monthEnd = useMemo(() => endOfMonth(monthAnchor), [monthAnchor]);
@@ -47,27 +45,9 @@ export function useStatsScreen(userId: string) {
   const habitsQuery = useHabits(userId);
   const habitLogsQuery = useHabitLogsRange(userId, monthStart, monthEnd);
 
+  const createHabit = useCreateHabit(userId);
   const createHabitsBulk = useCreateHabitsBulk(userId);
   const upsertHabitLog = useUpsertHabitLog(userId);
-
-  useEffect(() => {
-    if (
-      !userId ||
-      !habitsQuery.isSuccess ||
-      habitsQuery.data.length > 0 ||
-      seededRef.current ||
-      hasHabitsSeeded(userId)
-    ) {
-      return;
-    }
-    seededRef.current = true;
-    void createHabitsBulk
-      .mutateAsync(buildDefaultHabitInputs())
-      .then(() => markHabitsSeeded(userId))
-      .catch(() => {
-        seededRef.current = false;
-      });
-  }, [userId, habitsQuery.isSuccess, habitsQuery.data, createHabitsBulk]);
 
   const dailyStats = useMemo(() => statsQuery.data ?? [], [statsQuery.data]);
   const habits = useMemo(() => habitsQuery.data ?? [], [habitsQuery.data]);
@@ -109,6 +89,28 @@ export function useStatsScreen(userId: string) {
     }
   };
 
+  const addHabit = async (name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setErrorMsg(null);
+    try {
+      const activeCount = habits.filter((h) => !h.archived).length;
+      await createHabit.mutateAsync({ name: trimmed, sort: activeCount });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not add habit.');
+    }
+  };
+
+  const loadCommonHabits = async () => {
+    if (habits.length > 0) return;
+    setErrorMsg(null);
+    try {
+      await createHabitsBulk.mutateAsync(buildDefaultHabitInputs());
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not load common habits.');
+    }
+  };
+
   return {
     today,
     monthAnchor,
@@ -140,6 +142,9 @@ export function useStatsScreen(userId: string) {
     errorMsg,
     setErrorMsg,
     togglingHabit: upsertHabitLog.isPending,
+    savingHabit: createHabit.isPending || createHabitsBulk.isPending,
     toggleHabit,
+    addHabit,
+    loadCommonHabits,
   };
 }

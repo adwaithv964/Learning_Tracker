@@ -11,6 +11,7 @@ const UID = '11111111-1111-4111-8111-111111111111';
 const NOW = '2026-12-07T00:00:00Z';
 const TODAY = todayInTimezone('Asia/Kolkata');
 
+const mockCreateHabit = vi.fn();
 const mockCreateHabitsBulk = vi.fn();
 const mockUpsertHabitLog = vi.fn();
 let mockHabits: Habit[] = [];
@@ -45,6 +46,7 @@ vi.mock('../../lib/db', () => ({
     refetch: vi.fn(),
   }),
   useHabitLogsRange: () => ({ data: mockHabitLogs }),
+  useCreateHabit: () => ({ mutateAsync: mockCreateHabit, isPending: false }),
   useCreateHabitsBulk: () => ({ mutateAsync: mockCreateHabitsBulk, isPending: false }),
   useUpsertHabitLog: () => ({ mutateAsync: mockUpsertHabitLog, isPending: false }),
 }));
@@ -87,14 +89,26 @@ describe('StatsPage', () => {
     expect(screen.getByText('5/10')).toBeInTheDocument();
   });
 
-  it('seeds 8 default habits once on first run when none exist', async () => {
+  it('starts empty for new users and lets them load common habits or add their own', async () => {
     mockHabits = [];
     mockHabitLogs = [];
     mockCreateHabitsBulk.mockResolvedValue([]);
+    mockCreateHabit.mockResolvedValue({});
 
     renderStats();
+    expect(mockCreateHabitsBulk).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load common habits' }));
     await waitFor(() => expect(mockCreateHabitsBulk).toHaveBeenCalledTimes(1));
     expect(mockCreateHabitsBulk.mock.calls[0]?.[0]).toHaveLength(8);
+
+    fireEvent.change(screen.getByLabelText('Add your own habit'), {
+      target: { value: 'Practice SQL' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add habit' }));
+    await waitFor(() =>
+      expect(mockCreateHabit).toHaveBeenCalledWith({ name: 'Practice SQL', sort: 0 }),
+    );
   });
 
   it('toggles a cell in the monthly habit grid', async () => {

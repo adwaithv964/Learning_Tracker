@@ -4,6 +4,7 @@ import {
   deleteAllUserData,
   fetchAllUserData,
   useCreateHabit,
+  useCreateHabitsBulk,
   useHabits,
   useUpdateHabit,
   useUpdateUserSettings,
@@ -16,6 +17,7 @@ import {
   triggerFileDownload,
 } from '../../lib/logic/export';
 import { getReorderSwap } from '../../lib/logic/resources';
+import { buildDefaultHabitInputs } from '../../lib/logic/stats';
 import { saveTheme, type ThemePreference } from '../../lib/theme';
 
 export function useSettingsScreen(
@@ -26,6 +28,7 @@ export function useSettingsScreen(
   const habitsQuery = useHabits(userId);
   const updateSettings = useUpdateUserSettings(userId);
   const createHabit = useCreateHabit(userId);
+  const createHabitsBulk = useCreateHabitsBulk(userId);
   const updateHabit = useUpdateHabit(userId);
 
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(
@@ -117,6 +120,15 @@ export function useSettingsScreen(
       runAction('habit-add', async () => {
         await createHabit.mutateAsync({ name, sort: activeHabits.length });
       }),
+    handleLoadCommonHabits: () =>
+      runAction(
+        'habit-seed',
+        async () => {
+          if (habits.length > 0) return;
+          await createHabitsBulk.mutateAsync(buildDefaultHabitInputs());
+        },
+        'Common habits loaded.',
+      ),
     handleRenameHabit: (id: string, name: string) =>
       runAction(
         'habit-rename',

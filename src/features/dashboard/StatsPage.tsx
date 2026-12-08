@@ -57,8 +57,11 @@ export function StatsPage() {
         habits={s.habits}
         logs={s.habitLogs}
         busy={s.togglingHabit}
+        savingHabit={s.savingHabit}
         onShiftMonth={s.shiftMonthBy}
         onToggle={(habitId, logDate, nextDone) => void s.toggleHabit(habitId, logDate, nextDone)}
+        onAddHabit={s.addHabit}
+        onLoadCommonHabits={s.loadCommonHabits}
       />
 
       <HabitScoreLineChart data={s.habitScores} />

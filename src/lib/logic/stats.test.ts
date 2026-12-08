@@ -16,11 +16,11 @@ const UID = '11111111-1111-4111-8111-111111111111';
 const NOW = '2026-12-07T00:00:00Z';
 
 describe('stats aggregation logic', () => {
-  it('provides 8 default habits', () => {
+  it('provides 8 common starter habits', () => {
     expect(DEFAULT_HABITS).toHaveLength(8);
     expect(buildDefaultHabitInputs()).toHaveLength(8);
     expect(buildDefaultHabitInputs()[0]).toEqual({
-      name: 'Python 25 min',
+      name: 'Study 25 min',
       sort: 0,
       archived: false,
     });

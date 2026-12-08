@@ -1,7 +1,9 @@
-import { ChevronLeft, ChevronRight, Grid3X3 } from 'lucide-react';
-import { Card, EmptyState, IconButton, TickCell } from '../../components/ui';
+import { useState, type FormEvent } from 'react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Button, Card, IconButton, Input, TickCell } from '../../components/ui';
 import { daysInRange, endOfMonth, startOfMonth, type IsoDate } from '../../lib/date';
 import type { Habit, HabitLog } from '../../lib/db';
+import { HabitEmptySetup } from './HabitEmptySetup';
 
 export interface MonthlyHabitGridProps {
   monthAnchor: IsoDate;
@@ -9,8 +11,11 @@ export interface MonthlyHabitGridProps {
   habits: readonly Habit[];
   logs: readonly HabitLog[];
   busy: boolean;
+  savingHabit: boolean;
   onShiftMonth: (delta: number) => void;
   onToggle: (habitId: string, logDate: IsoDate, nextDone: boolean) => void;
+  onAddHabit: (name: string) => Promise<void>;
+  onLoadCommonHabits: () => Promise<void>;
 }
 
 function formatMonthLabel(monthAnchor: IsoDate): string {
@@ -28,18 +33,43 @@ export function MonthlyHabitGrid({
   habits,
   logs,
   busy,
+  savingHabit,
   onShiftMonth,
   onToggle,
+  onAddHabit,
+  onLoadCommonHabits,
 }: MonthlyHabitGridProps) {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newHabitName, setNewHabitName] = useState('');
   const activeHabits = habits.filter((h) => !h.archived);
   const days = daysInRange(startOfMonth(monthAnchor), endOfMonth(monthAnchor));
   const doneSet = new Set(logs.filter((l) => l.done).map((l) => `${l.habit_id}:${l.log_date}`));
 
+  const handleInlineAdd = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = newHabitName.trim();
+    if (!trimmed) return;
+    await onAddHabit(trimmed);
+    setNewHabitName('');
+    setShowAddForm(false);
+  };
+
   return (
     <Card className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-text">Monthly habit grid</h2>
         <div className="flex items-center gap-1">
+          {activeHabits.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAddForm((open) => !open)}
+              aria-expanded={showAddForm}
+            >
+              <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>Add</span>
+            </Button>
+          ) : null}
           <IconButton label="Previous month" onClick={() => onShiftMonth(-1)}>
             <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
           </IconButton>
@@ -52,8 +82,29 @@ export function MonthlyHabitGrid({
         </div>
       </div>
 
+      {showAddForm && activeHabits.length > 0 ? (
+        <form onSubmit={handleInlineAdd} className="flex items-end gap-2">
+          <div className="flex-1">
+            <Input
+              label="New habit"
+              value={newHabitName}
+              onChange={(e) => setNewHabitName(e.target.value)}
+              placeholder="e.g. Read 10 pages"
+            />
+          </div>
+          <Button type="submit" variant="secondary" disabled={savingHabit || !newHabitName.trim()}>
+            Add habit
+          </Button>
+        </form>
+      ) : null}
+
       {activeHabits.length === 0 ? (
-        <EmptyState icon={Grid3X3} message="No active habits yet." />
+        <HabitEmptySetup
+          hasArchivedOnly={habits.length > 0}
+          saving={savingHabit}
+          onAddHabit={onAddHabit}
+          onLoadCommonHabits={onLoadCommonHabits}
+        />
       ) : (
         <div className="overflow-x-auto -mx-4 px-4">
           <table className="border-collapse text-xs">

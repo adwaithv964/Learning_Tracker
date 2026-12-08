@@ -1,4 +1,5 @@
-import { Button, Card, Skeleton, Toast } from '../../components/ui';
+import { Info } from 'lucide-react';
+import { Button, Card, LinkButton, Skeleton, Toast } from '../../components/ui';
 import { useAuth } from '../auth/authContext';
 import { DataActionsCard } from './DataActionsCard';
 import { ManageHabitsCard } from './ManageHabitsCard';
@@ -70,6 +71,7 @@ export function SettingsPage() {
         archivedHabits={s.archivedHabits}
         busy={s.busyAction !== null}
         onAdd={s.handleAddHabit}
+        onLoadCommon={s.handleLoadCommonHabits}
         onRename={s.handleRenameHabit}
         onMove={s.handleMoveHabit}
         onToggleArchive={s.handleToggleArchive}
@@ -80,6 +82,21 @@ export function SettingsPage() {
         onExport={s.handleExport}
         onDeleteAll={s.handleDeleteAllData}
       />
+
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Info size={20} strokeWidth={1.75} className="text-accent shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-text">About LearnFlow</p>
+            <p className="text-xs text-text-muted">
+              Read the daily workflow and step-by-step guide for every page.
+            </p>
+          </div>
+        </div>
+        <LinkButton to="/about" variant="secondary" size="sm" className="shrink-0">
+          Open guide
+        </LinkButton>
+      </Card>
     </section>
   );
 }

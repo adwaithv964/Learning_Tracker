@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarPlus,
   CheckSquare,
+  Info,
   Moon,
   RotateCw,
   Settings,
@@ -70,6 +71,19 @@ export function AppLayout() {
         items={NAV_ITEMS}
         footer={
           <>
+            <NavLink
+              to="/about"
+              className={({ isActive }) =>
+                `min-h-[44px] px-3 rounded-input flex items-center gap-3 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  isActive
+                    ? 'bg-bg text-accent border border-border'
+                    : 'text-text-muted border border-transparent hover:text-text hover:bg-bg'
+                }`
+              }
+            >
+              <Info size={20} strokeWidth={1.75} aria-hidden="true" />
+              <span>About &amp; guide</span>
+            </NavLink>
             <NavLink
               to="/settings"
               className={({ isActive }) =>

@@ -8,6 +8,7 @@ export interface ManageHabitsCardProps {
   archivedHabits: readonly Habit[];
   busy: boolean;
   onAdd: (name: string) => Promise<void>;
+  onLoadCommon: () => Promise<void>;
   onRename: (id: string, name: string) => Promise<void>;
   onMove: (habit: Habit, dir: 'up' | 'down') => void;
   onToggleArchive: (habit: Habit) => Promise<void>;
@@ -18,6 +19,7 @@ export function ManageHabitsCard({
   archivedHabits,
   busy,
   onAdd,
+  onLoadCommon,
   onRename,
   onMove,
   onToggleArchive,
@@ -44,20 +46,40 @@ export function ManageHabitsCard({
         ) : null}
       </div>
 
-      <ul className="divide-y divide-border">
-        {activeHabits.map((habit, idx) => (
-          <ActiveHabitRow
-            key={habit.id}
-            habit={habit}
-            canMoveUp={idx > 0}
-            canMoveDown={idx < activeHabits.length - 1}
-            busy={busy}
-            onRename={onRename}
-            onMove={onMove}
-            onArchive={onToggleArchive}
-          />
-        ))}
-      </ul>
+      {activeHabits.length === 0 ? (
+        <div className="rounded-input border border-border bg-bg p-3 space-y-2">
+          <p className="text-xs text-text-muted">
+            {archivedHabits.length > 0
+              ? 'All habits are archived. Restore one above or add a new habit below.'
+              : 'No habits yet. Add your own below, or load 8 common starter habits.'}
+          </p>
+          {archivedHabits.length === 0 ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void onLoadCommon()}
+            >
+              Load common habits
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <ul className="divide-y divide-border">
+          {activeHabits.map((habit, idx) => (
+            <ActiveHabitRow
+              key={habit.id}
+              habit={habit}
+              canMoveUp={idx > 0}
+              canMoveDown={idx < activeHabits.length - 1}
+              busy={busy}
+              onRename={onRename}
+              onMove={onMove}
+              onArchive={onToggleArchive}
+            />
+          ))}
+        </ul>
+      )}
 
       {showArchived && archivedHabits.length > 0 ? (
         <ul className="divide-y divide-border border-t border-border pt-2">

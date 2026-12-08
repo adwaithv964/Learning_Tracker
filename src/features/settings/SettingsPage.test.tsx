@@ -11,6 +11,7 @@ const NOW = '2026-12-07T00:00:00Z';
 
 const mockUpdateSettings = vi.fn();
 const mockCreateHabit = vi.fn();
+const mockCreateHabitsBulk = vi.fn();
 const mockUpdateHabit = vi.fn();
 const mockFetchAll = vi.fn();
 const mockDeleteAll = vi.fn();
@@ -35,6 +36,7 @@ vi.mock('../../lib/db', () => ({
   useUpdateUserSettings: () => ({ mutateAsync: mockUpdateSettings, isPending: false }),
   useHabits: () => ({ data: mockHabits, isLoading: false, isError: false }),
   useCreateHabit: () => ({ mutateAsync: mockCreateHabit, isPending: false }),
+  useCreateHabitsBulk: () => ({ mutateAsync: mockCreateHabitsBulk, isPending: false }),
   useUpdateHabit: () => ({ mutateAsync: mockUpdateHabit, isPending: false }),
   fetchAllUserData: (...args: unknown[]) => mockFetchAll(...args),
   deleteAllUserData: (...args: unknown[]) => mockDeleteAll(...args),
@@ -105,6 +107,18 @@ describe('SettingsPage', () => {
     await waitFor(() =>
       expect(mockUpdateHabit).toHaveBeenCalledWith({ id: 'h1', input: { archived: true } }),
     );
+  });
+
+  it('loads common habits when habits list is empty and links to About guide', async () => {
+    mockHabits = [];
+    mockCreateHabitsBulk.mockResolvedValue([]);
+    renderSettings();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load common habits' }));
+    await waitFor(() => expect(mockCreateHabitsBulk).toHaveBeenCalledTimes(1));
+    expect(mockCreateHabitsBulk.mock.calls[0]?.[0]).toHaveLength(8);
+
+    expect(screen.getByRole('link', { name: 'Open guide' })).toHaveAttribute('href', '/about');
   });
 
   it('exports JSON and deletes user data with confirmation', async () => {

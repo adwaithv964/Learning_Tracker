@@ -1,4 +1,4 @@
-import { Flame, Moon } from 'lucide-react';
+import { Flame, Info, Moon } from 'lucide-react';
 import { Button, Card, Chip, LinkButton, Skeleton, Toast } from '../../components/ui';
 import { formatDisplayDate } from '../../lib/date';
 import { useAuth } from '../auth/authContext';
@@ -96,6 +96,21 @@ export function TodayPage() {
           <TodaySidebarCards priorities={s.priorities} dueCount={s.dueCount} />
         </div>
       </div>
+
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Info size={20} strokeWidth={1.75} className="text-accent shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-text">New to LearnFlow?</p>
+            <p className="text-xs text-text-muted">
+              Learn how the daily loop works and how to use every page.
+            </p>
+          </div>
+        </div>
+        <LinkButton to="/about" variant="secondary" size="sm" className="shrink-0">
+          About &amp; guide
+        </LinkButton>
+      </Card>
     </section>
   );
 }
