@@ -15,8 +15,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export const APP_VERSION = '0.1.0';
-
 export interface GuideNavChip {
   id: string;
   label: string;

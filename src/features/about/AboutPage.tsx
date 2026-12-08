@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Accordion, Card, Chip, LinkButton } from '../../components/ui';
+import { formatBuildLabel, getBuildInfo } from '../../lib/buildInfo';
 import { AboutLoopSection } from './AboutLoopSection';
 import {
   ABOUT_HEADER,
   ABOUT_NAV_CHIPS,
-  APP_VERSION,
   COMING_LATER_ITEMS,
   FAQ_ITEMS,
   HOW_IT_WORKS_ITEMS,
@@ -22,6 +22,7 @@ export interface AboutPageProps {
 
 export function AboutPage({ showPageLinks = true }: AboutPageProps) {
   const { hash } = useLocation();
+  const buildInfo = getBuildInfo();
   const initialHashId = hash ? hash.replace(/^#/, '') : '';
 
   const [activeChip, setActiveChip] = useState<string>(initialHashId || 'quick-start');
@@ -194,7 +195,7 @@ export function AboutPage({ showPageLinks = true }: AboutPageProps) {
         <Card className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-text">Coming later</h2>
-            <Chip>Version {APP_VERSION}</Chip>
+            <Chip>Version {buildInfo.version}</Chip>
           </div>
           <ul className="space-y-2 text-base text-text-muted leading-relaxed">
             {COMING_LATER_ITEMS.map((item) => (
@@ -204,7 +205,7 @@ export function AboutPage({ showPageLinks = true }: AboutPageProps) {
             ))}
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-            <span className="text-sm text-text-muted">LearnFlow v{APP_VERSION}</span>
+            <span className="text-sm text-text-muted">{formatBuildLabel(buildInfo)}</span>
             {showPageLinks ? (
               <LinkButton to="/settings" variant="secondary" size="sm">
                 Open Settings
