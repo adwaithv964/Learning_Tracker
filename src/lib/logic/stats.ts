@@ -174,6 +174,61 @@ export function buildHabitScoreSeries(
   }));
 }
 
+export interface TaskProgressSummary {
+  todayDone: number;
+  todayQuickDone: number;
+  todayPlannedDone: number;
+  weekDone: number;
+  weekQuickDone: number;
+  weekPlannedDone: number;
+  days30Done: number;
+  days30QuickDone: number;
+  days30PlannedDone: number;
+}
+
+export function summarizeTaskProgress(
+  stats: readonly Pick<DailyStat, 'day' | 'tasks_done' | 'quick_done'>[],
+  today: IsoDate,
+): TaskProgressSummary {
+  const weekStart = startOfWeek(today);
+  const days30Start = addDays(today, -29);
+  const summary: TaskProgressSummary = {
+    todayDone: 0,
+    todayQuickDone: 0,
+    todayPlannedDone: 0,
+    weekDone: 0,
+    weekQuickDone: 0,
+    weekPlannedDone: 0,
+    days30Done: 0,
+    days30QuickDone: 0,
+    days30PlannedDone: 0,
+  };
+
+  for (const s of stats) {
+    const done = s.tasks_done;
+    const quick = Math.min(done, s.quick_done ?? 0);
+    const planned = Math.max(0, done - quick);
+
+    if (s.day === today) {
+      summary.todayDone += done;
+      summary.todayQuickDone += quick;
+      summary.todayPlannedDone += planned;
+    }
+    if (s.day >= weekStart && s.day <= today) {
+      summary.weekDone += done;
+      summary.weekQuickDone += quick;
+      summary.weekPlannedDone += planned;
+    }
+    if (s.day >= days30Start && s.day <= today) {
+      summary.days30Done += done;
+      summary.days30QuickDone += quick;
+      summary.days30PlannedDone += planned;
+    }
+  }
+
+  return summary;
+}
+
 export function shiftMonth(monthAnchor: IsoDate, deltaMonths: number): IsoDate {
   const monthStart = startOfMonth(monthAnchor);
   if (deltaMonths < 0) {

@@ -17,6 +17,7 @@ function makeTask(overrides: Partial<Task>): Task {
     status: 'todo',
     done_at: null,
     moved_from: null,
+    source: 'planned',
     sort: 0,
     created_at: NOW,
     updated_at: NOW,
@@ -65,6 +66,7 @@ describe('carryover logic', () => {
         planned_minutes: 50,
         status: 'todo',
         moved_from: 't1',
+        source: 'planned',
         sort: 0,
       },
       {
@@ -75,6 +77,7 @@ describe('carryover logic', () => {
         planned_minutes: 25,
         status: 'todo',
         moved_from: 't5',
+        source: 'planned',
         sort: 1,
       },
     ]);
@@ -127,5 +130,21 @@ describe('carryover logic', () => {
       'Two',
       'Three',
     ]);
+  });
+
+  it('carries pending quick items and skips completed quick items', () => {
+    const source = [
+      makeTask({ id: 'q-done', source: 'quick', status: 'done', title: 'Finished quick' }),
+      makeTask({ id: 'q-todo', source: 'quick', status: 'todo', title: 'Pending quick' }),
+    ];
+
+    const result = planCarryOver(source, [], '2026-12-08');
+    expect(result.originalIdsToMarkMoved).toEqual(['q-todo']);
+    expect(result.toCreate).toHaveLength(1);
+    expect(result.toCreate[0]).toMatchObject({
+      title: 'Pending quick',
+      source: 'planned',
+      moved_from: 'q-todo',
+    });
   });
 });

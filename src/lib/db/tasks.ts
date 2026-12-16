@@ -6,6 +6,9 @@ import { normalizeDbError, parseRow, parseRows, pgTimeSchema } from './helpers';
 export const taskStatusSchema = z.enum(['todo', 'done', 'moved', 'skipped']);
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
 
+export const taskSourceSchema = z.enum(['planned', 'quick']);
+export type TaskSource = z.infer<typeof taskSourceSchema>;
+
 export const taskSchema = z.object({
   id: z.string().uuid(),
   user_id: z.string().uuid(),
@@ -17,6 +20,7 @@ export const taskSchema = z.object({
   status: taskStatusSchema,
   done_at: z.string().nullable(),
   moved_from: z.string().uuid().nullable(),
+  source: taskSourceSchema.default('planned'),
   sort: z.number().int(),
   created_at: z.string(),
   updated_at: z.string(),
@@ -31,7 +35,9 @@ export const createTaskSchema = z.object({
   planned_start: pgTimeSchema.nullable().optional(),
   planned_minutes: z.number().int().min(1).max(600).default(25),
   status: taskStatusSchema.default('todo'),
+  done_at: z.string().nullable().optional(),
   moved_from: z.string().uuid().nullable().optional(),
+  source: taskSourceSchema.default('planned'),
   sort: z.number().int().default(0),
 });
 

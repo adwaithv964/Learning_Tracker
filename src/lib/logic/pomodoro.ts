@@ -2,33 +2,50 @@ import { z } from 'zod';
 import { currentHourMinuteInTimezone } from '../date';
 
 export const FOCUS_MINUTES = 25;
+export const MIN_POMODORO_MINUTES = 5;
+export const MAX_POMODORO_MINUTES = 60;
+export const POMODORO_STEP_MINUTES = 5;
+export const POMODORO_PRESETS = [15, 25, 45, 60] as const;
 export const BREAK_MINUTES = 5;
 export const EVENING_REVIEW_HOUR = 20;
 
 export type PomodoroPhase = 'focus' | 'break';
 export type PomodoroStatus = 'idle' | 'running' | 'paused';
 
+export function clampPomodoroMinutes(minutes: number): number {
+  if (!Number.isFinite(minutes)) return FOCUS_MINUTES;
+  const clamped = Math.max(MIN_POMODORO_MINUTES, Math.min(MAX_POMODORO_MINUTES, minutes));
+  const stepped = Math.round(clamped / POMODORO_STEP_MINUTES) * POMODORO_STEP_MINUTES;
+  return Math.max(MIN_POMODORO_MINUTES, Math.min(MAX_POMODORO_MINUTES, stepped));
+}
+
 export const pomodoroStateSchema = z.object({
   phase: z.enum(['focus', 'break']),
   status: z.enum(['idle', 'running', 'paused']),
   targetEndMs: z.number().nullable(),
   remainingMs: z.number().min(0),
+  focusMinutes: z.number().int().min(MIN_POMODORO_MINUTES).max(MAX_POMODORO_MINUTES).default(FOCUS_MINUTES),
   taskId: z.string().nullable(),
   resourceId: z.string().nullable(),
 });
 
 export type PomodoroState = z.infer<typeof pomodoroStateSchema>;
 
-export function durationMsForPhase(phase: PomodoroPhase): number {
-  return (phase === 'focus' ? FOCUS_MINUTES : BREAK_MINUTES) * 60_000;
+export function durationMsForPhase(
+  phase: PomodoroPhase,
+  focusMinutes = FOCUS_MINUTES,
+): number {
+  return (phase === 'focus' ? clampPomodoroMinutes(focusMinutes) : BREAK_MINUTES) * 60_000;
 }
 
-export function createInitialPomodoroState(): PomodoroState {
+export function createInitialPomodoroState(focusMinutes = FOCUS_MINUTES): PomodoroState {
+  const safeMinutes = clampPomodoroMinutes(focusMinutes);
   return {
     phase: 'focus',
     status: 'idle',
     targetEndMs: null,
-    remainingMs: durationMsForPhase('focus'),
+    remainingMs: durationMsForPhase('focus', safeMinutes),
+    focusMinutes: safeMinutes,
     taskId: null,
     resourceId: null,
   };
@@ -43,7 +60,10 @@ export function getRemainingMs(state: PomodoroState, nowMs: number): number {
 
 export function startPomodoro(state: PomodoroState, nowMs: number): PomodoroState {
   if (state.status === 'running') return state;
-  const rem = state.remainingMs > 0 ? state.remainingMs : durationMsForPhase(state.phase);
+  const rem =
+    state.remainingMs > 0
+      ? state.remainingMs
+      : durationMsForPhase(state.phase, state.focusMinutes);
   return {
     ...state,
     status: 'running',
@@ -68,7 +88,28 @@ export function resetPomodoro(state: PomodoroState, phase = state.phase): Pomodo
     phase,
     status: 'idle',
     targetEndMs: null,
-    remainingMs: durationMsForPhase(phase),
+    remainingMs: durationMsForPhase(phase, state.focusMinutes),
+  };
+}
+
+export function setPomodoroFocusMinutes(
+  state: PomodoroState,
+  nextMinutes: number,
+): PomodoroState {
+  if (state.status === 'running') return state;
+  const focusMinutes = clampPomodoroMinutes(nextMinutes);
+  if (state.phase === 'focus') {
+    return {
+      ...state,
+      status: 'idle',
+      targetEndMs: null,
+      focusMinutes,
+      remainingMs: durationMsForPhase('focus', focusMinutes),
+    };
+  }
+  return {
+    ...state,
+    focusMinutes,
   };
 }
 
@@ -83,7 +124,7 @@ export function completeIfExpired(
   if (state.phase === 'focus') {
     return {
       nextState: resetPomodoro(state, 'break'),
-      completedFocusMinutes: FOCUS_MINUTES,
+      completedFocusMinutes: state.focusMinutes,
     };
   }
 
@@ -106,14 +147,17 @@ export function isEveningReviewWindow(timezone: string, now = new Date()): boole
 
 const STORAGE_PREFIX = 'learnflow-pomodoro:';
 
-export function loadPomodoroState(userId: string): PomodoroState {
+export function loadPomodoroState(
+  userId: string,
+  defaultFocusMinutes = FOCUS_MINUTES,
+): PomodoroState {
   try {
     const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${userId}`);
-    if (!raw) return createInitialPomodoroState();
+    if (!raw) return createInitialPomodoroState(defaultFocusMinutes);
     const parsed = pomodoroStateSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : createInitialPomodoroState();
+    return parsed.success ? parsed.data : createInitialPomodoroState(defaultFocusMinutes);
   } catch {
-    return createInitialPomodoroState();
+    return createInitialPomodoroState(defaultFocusMinutes);
   }
 }
 

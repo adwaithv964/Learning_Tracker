@@ -19,6 +19,8 @@ vi.mock('../lib/db', () => ({
       plan_reminder: null,
       review_reminder: null,
       daily_card_limit: 20,
+      pomodoro_minutes: 25,
+      today_layout: null,
       created_at: '2026-12-07T00:00:00Z',
       updated_at: '2026-12-07T00:00:00Z',
     },
@@ -42,7 +44,9 @@ vi.mock('../lib/db', () => ({
   useDueCards: () => ({ data: [] }),
   useResources: () => ({ data: [] }),
   useDailyStats: () => ({ data: [] }),
+  useCreateTask: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateTask: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteTask: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCreateStudySession: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 

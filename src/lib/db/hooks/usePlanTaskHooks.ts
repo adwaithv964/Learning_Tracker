@@ -67,7 +67,10 @@ export function useCreateTask(userId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateTaskInput) => createTask(userId, input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks', userId] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['tasks', userId] });
+      void qc.invalidateQueries({ queryKey: ['v_daily_stats', userId] });
+    },
   });
 }
 

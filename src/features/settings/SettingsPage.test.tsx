@@ -50,6 +50,8 @@ const SETTINGS: UserSettings = {
   plan_reminder: '21:30:00',
   review_reminder: '21:00:00',
   daily_card_limit: 20,
+  pomodoro_minutes: 25,
+  today_layout: null,
   created_at: NOW,
   updated_at: NOW,
 };
@@ -245,6 +247,47 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Disable reminders' }));
     await waitFor(() =>
       expect(mockDeletePushSub).toHaveBeenCalledWith('https://push.example/sub-1'),
+    );
+  });
+
+  it('shows, hides, reorders, and resets Today page cards in Settings', async () => {
+    mockUpdateSettings.mockResolvedValue(SETTINGS);
+    renderSettings();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Pomodoro' }));
+    await waitFor(() =>
+      expect(mockUpdateSettings).toHaveBeenCalledWith({
+        today_layout: [
+          { id: 'quick_capture', visible: true },
+          { id: 'priorities', visible: true },
+          { id: 'pomodoro', visible: false },
+          { id: 'review_due', visible: true },
+        ],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move Pomodoro up' }));
+    await waitFor(() =>
+      expect(mockUpdateSettings).toHaveBeenCalledWith({
+        today_layout: [
+          { id: 'quick_capture', visible: true },
+          { id: 'pomodoro', visible: true },
+          { id: 'priorities', visible: true },
+          { id: 'review_due', visible: true },
+        ],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() =>
+      expect(mockUpdateSettings).toHaveBeenCalledWith({
+        today_layout: [
+          { id: 'quick_capture', visible: true },
+          { id: 'priorities', visible: true },
+          { id: 'pomodoro', visible: true },
+          { id: 'review_due', visible: true },
+        ],
+      }),
     );
   });
 

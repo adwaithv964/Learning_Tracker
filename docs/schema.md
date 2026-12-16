@@ -12,6 +12,8 @@ create table user_settings (
   plan_reminder time default '21:30',
   review_reminder time default '21:00',
   daily_card_limit smallint not null default 20,
+  pomodoro_minutes smallint not null default 25 check (pomodoro_minutes between 5 and 60),
+  today_layout jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -68,6 +70,7 @@ create table tasks (
   status text not null default 'todo' check (status in ('todo','done','moved','skipped')),
   done_at timestamptz,
   moved_from uuid references tasks(id) on delete set null,
+  source text not null default 'planned' check (source in ('planned','quick')),
   sort int not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -192,13 +195,28 @@ create policy "own rows" on resource_steps for all
     and exists (select 1 from resources r where r.id = resource_id and r.user_id = auth.uid())
   );
 
+create or replace function public.owns_task(target_task_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.tasks t
+    where t.id = target_task_id
+      and t.user_id = auth.uid()
+  );
+$$;
+
 alter table tasks enable row level security;
 create policy "own rows" on tasks for all
   using (user_id = auth.uid())
   with check (
     user_id = auth.uid()
     and (resource_id is null or exists (select 1 from resources r where r.id = resource_id and r.user_id = auth.uid()))
-    and (moved_from is null or exists (select 1 from tasks t where t.id = moved_from and t.user_id = auth.uid()))
+    and (moved_from is null or public.owns_task(moved_from))
   );
 
 alter table study_sessions enable row level security;
@@ -240,7 +258,8 @@ select d.user_id,
   d.day,
   coalesce(s.minutes, 0) as minutes,
   coalesce(t.done, 0) as tasks_done,
-  coalesce(t.total, 0) as tasks_total
+  coalesce(t.total, 0) as tasks_total,
+  coalesce(t.quick_done, 0) as quick_done
 from (
   select user_id, plan_date as day from tasks
   union
@@ -254,7 +273,8 @@ left join (
 left join (
   select user_id, plan_date,
     count(*) filter (where status = 'done')::int as done,
-    count(*) filter (where status in ('done', 'todo', 'skipped'))::int as total
+    count(*) filter (where status in ('done', 'todo', 'skipped'))::int as total,
+    count(*) filter (where status = 'done' and source = 'quick')::int as quick_done
   from tasks
   group by user_id, plan_date
 ) t on t.user_id = d.user_id and t.plan_date = d.day;

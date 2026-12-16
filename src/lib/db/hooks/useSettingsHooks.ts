@@ -29,14 +29,23 @@ export function useUpdateUserSettings(userId: string) {
       if (!userId) return undefined;
       await qc.cancelQueries({ queryKey: dbKeys.userSettings(userId) });
       const prev = qc.getQueryData<UserSettings>(dbKeys.userSettings(userId));
+      // Do not optimistically overwrite pomodoro_minutes here so a failed DB save
+      // cannot bounce the local Pomodoro timer back to its previous value.
       if (prev) {
-        qc.setQueryData(dbKeys.userSettings(userId), { ...prev, ...input });
+        const { pomodoro_minutes: _ignored, ...rest } = input;
+        void _ignored;
+        qc.setQueryData(dbKeys.userSettings(userId), { ...prev, ...rest });
       }
       return { prev };
     },
     onSuccess: (updated) => {
       if (userId) {
         qc.setQueryData(dbKeys.userSettings(userId), updated);
+      }
+    },
+    onError: (_err, _input, context) => {
+      if (userId && context?.prev) {
+        qc.setQueryData(dbKeys.userSettings(userId), context.prev);
       }
     },
   });

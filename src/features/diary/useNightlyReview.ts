@@ -12,6 +12,7 @@ import {
   type Task,
 } from '../../lib/db';
 import { planCarryOver } from '../../lib/logic/carryover';
+import { partitionNightlyTasks } from '../../lib/logic/quickCapture';
 import type { CardDraft } from '../../lib/logic/spaced';
 import type { DiaryDraft } from './DiaryFieldsCard';
 
@@ -51,8 +52,9 @@ export function useNightlyReview(userId: string) {
   }, [planQuery.data]);
 
   const tasks = useMemo(() => tasksQuery.data ?? [], [tasksQuery.data]);
+  const { reviewTasks, alsoDoneToday } = useMemo(() => partitionNightlyTasks(tasks), [tasks]);
   const tomorrowTasks = useMemo(() => tomorrowTasksQuery.data ?? [], [tomorrowTasksQuery.data]);
-  const pendingCount = tasks.filter((t) => t.status === 'todo').length;
+  const pendingCount = reviewTasks.filter((t) => t.status === 'todo').length;
 
   const handleCarry = async (selectedIds?: Set<string>) => {
     setErrorMsg(null);
@@ -64,20 +66,28 @@ export function useNightlyReview(userId: string) {
     }
   };
 
-  const handleToggleDone = (task: Task) => {
+  const handleToggleDone = async (task: Task) => {
     setErrorMsg(null);
-    void updateTask.mutateAsync({
-      id: task.id,
-      input:
-        task.status === 'done'
-          ? { status: 'todo', done_at: null }
-          : { status: 'done', done_at: new Date().toISOString() },
-    });
+    try {
+      await updateTask.mutateAsync({
+        id: task.id,
+        input:
+          task.status === 'done'
+            ? { status: 'todo', done_at: null }
+            : { status: 'done', done_at: new Date().toISOString() },
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not update task.');
+    }
   };
 
-  const handleSkip = (task: Task) => {
+  const handleSkip = async (task: Task) => {
     setErrorMsg(null);
-    void updateTask.mutateAsync({ id: task.id, input: { status: 'skipped' } });
+    try {
+      await updateTask.mutateAsync({ id: task.id, input: { status: 'skipped' } });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not skip task.');
+    }
   };
 
   const handleFinish = async () => {
@@ -121,6 +131,8 @@ export function useNightlyReview(userId: string) {
     planQuery,
     tasksQuery,
     tasks,
+    reviewTasks,
+    alsoDoneToday,
     pendingCount,
     draft,
     setDraft,

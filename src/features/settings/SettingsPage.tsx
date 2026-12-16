@@ -5,6 +5,7 @@ import { DataActionsCard } from './DataActionsCard';
 import { ManageHabitsCard } from './ManageHabitsCard';
 import { NotificationsCard } from './NotificationsCard';
 import { PreferencesCard } from './PreferencesCard';
+import { TodayLayoutCard } from './TodayLayoutCard';
 import { useSettingsScreen } from './useSettingsScreen';
 
 export function SettingsPage() {
@@ -65,6 +66,14 @@ export function SettingsPage() {
         settings={s.settings}
         saving={s.busyAction === 'prefs'}
         onSave={s.handleSavePreferences}
+      />
+
+      <TodayLayoutCard
+        layout={s.todayLayout}
+        busy={s.busyAction !== null}
+        onToggle={s.handleToggleTodayCard}
+        onMove={s.handleMoveTodayCard}
+        onReset={s.handleResetTodayLayout}
       />
 
       <NotificationsCard

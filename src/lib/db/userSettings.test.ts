@@ -23,6 +23,8 @@ const VALID_ROW = {
   plan_reminder: '21:30:00',
   review_reminder: '21:00:00',
   daily_card_limit: 20,
+  pomodoro_minutes: 25,
+  today_layout: null,
   created_at: '2026-12-06T00:00:00Z',
   updated_at: '2026-12-06T00:00:00Z',
 };

@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  MAX_POMODORO_MINUTES,
+  MIN_POMODORO_MINUTES,
+} from '../logic/pomodoro';
+import { todayCardLayoutItemSchema } from '../logic/todayLayout';
 import { getSupabaseClient } from '../supabase';
 import { normalizeDbError, parseRow, pgTimeSchema } from './helpers';
 
@@ -10,6 +15,13 @@ export const userSettingsSchema = z.object({
   plan_reminder: pgTimeSchema.nullable(),
   review_reminder: pgTimeSchema.nullable(),
   daily_card_limit: z.number().int().min(1).max(200),
+  pomodoro_minutes: z
+    .number()
+    .int()
+    .min(MIN_POMODORO_MINUTES)
+    .max(MAX_POMODORO_MINUTES)
+    .optional(),
+  today_layout: z.array(todayCardLayoutItemSchema).nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -23,6 +35,13 @@ export const updateUserSettingsSchema = z.object({
   plan_reminder: pgTimeSchema.nullable().optional(),
   review_reminder: pgTimeSchema.nullable().optional(),
   daily_card_limit: z.number().int().min(1).max(200).optional(),
+  pomodoro_minutes: z
+    .number()
+    .int()
+    .min(MIN_POMODORO_MINUTES)
+    .max(MAX_POMODORO_MINUTES)
+    .optional(),
+  today_layout: z.array(todayCardLayoutItemSchema).nullable().optional(),
 });
 
 export type UpdateUserSettingsInput = z.infer<typeof updateUserSettingsSchema>;

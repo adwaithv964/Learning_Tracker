@@ -22,6 +22,13 @@ import {
 import { getReorderSwap } from '../../lib/logic/resources';
 import { buildDefaultHabitInputs } from '../../lib/logic/stats';
 import {
+  moveTodayCard,
+  resetTodayLayout,
+  resolveTodayLayout,
+  toggleTodayCardVisibility,
+  type TodayCardId,
+} from '../../lib/logic/todayLayout';
+import {
   getBrowserPushEndpoint,
   getNotificationPermissionState,
   getVapidPublicKey,
@@ -93,6 +100,10 @@ export function useSettingsScreen(
   const showIosHomeScreenNote = isIosBrowser() && !isStandalonePwa();
   const activeHabits = useMemo(() => habits.filter((h) => !h.archived), [habits]);
   const archivedHabits = useMemo(() => habits.filter((h) => h.archived), [habits]);
+  const todayLayout = useMemo(
+    () => resolveTodayLayout(settings?.today_layout),
+    [settings?.today_layout],
+  );
 
   const runAction = async (label: string, fn: () => Promise<void>, successText?: string) => {
     setFeedback(null);
@@ -204,10 +215,35 @@ export function useSettingsScreen(
       'Test notification sent.',
     );
 
+  const handleToggleTodayCard = (cardId: TodayCardId) => {
+    const nextLayout = toggleTodayCardVisibility(todayLayout, cardId);
+    void runAction('today-layout', async () => {
+      await updateSettings.mutateAsync({ today_layout: nextLayout });
+    });
+  };
+
+  const handleMoveTodayCard = (cardId: TodayCardId, dir: 'up' | 'down') => {
+    const nextLayout = moveTodayCard(todayLayout, cardId, dir);
+    void runAction('today-layout', async () => {
+      await updateSettings.mutateAsync({ today_layout: nextLayout });
+    });
+  };
+
+  const handleResetTodayLayout = () => {
+    void runAction(
+      'today-layout',
+      async () => {
+        await updateSettings.mutateAsync({ today_layout: resetTodayLayout() });
+      },
+      'Today layout reset to default.',
+    );
+  };
+
   return {
     settingsQuery,
     habitsQuery,
     settings,
+    todayLayout,
     activeHabits,
     archivedHabits,
     pushPermission,
@@ -218,6 +254,9 @@ export function useSettingsScreen(
     setFeedback,
     busyAction,
     handleSavePreferences,
+    handleToggleTodayCard,
+    handleMoveTodayCard,
+    handleResetTodayLayout,
     handleTogglePushSubscription,
     handleSaveReminderTimes,
     handleSendTestPush,

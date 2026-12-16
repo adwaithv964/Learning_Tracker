@@ -55,6 +55,7 @@ export function PlanTaskListCard({
                     {task.planned_start ? <Chip>{task.planned_start.slice(0, 5)}</Chip> : null}
                     <Chip tone="accent">{task.planned_minutes} min</Chip>
                     {linkedResource ? <Chip>{linkedResource.title}</Chip> : null}
+                    {task.source === 'quick' ? <Chip>Quick</Chip> : null}
                     {task.moved_from ? <Chip>Carried</Chip> : null}
                     {task.status !== 'todo' ? <Chip>{task.status}</Chip> : null}
                   </div>

@@ -49,6 +49,7 @@ export function StatsPage() {
         bestStreak={s.streak.best}
         minutes30d={s.minutes30d}
         todayScore={s.todayScore}
+        taskProgress={s.taskProgress}
       />
 
       <MonthlyHabitGrid

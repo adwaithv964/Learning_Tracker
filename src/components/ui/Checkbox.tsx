@@ -31,7 +31,7 @@ export function Checkbox({
           type="checkbox"
           checked={checked}
           disabled={disabled}
-          className="peer sr-only"
+          className="peer absolute inset-0 h-full w-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
           {...rest}
         />
         <span

@@ -2,8 +2,7 @@ import { Flame, Info, Moon } from 'lucide-react';
 import { Button, Card, Chip, LinkButton, Skeleton, Toast } from '../../components/ui';
 import { formatDisplayDate } from '../../lib/date';
 import { useAuth } from '../auth/authContext';
-import { PomodoroCard } from './PomodoroCard';
-import { TodaySidebarCards } from './TodaySidebarCards';
+import { TodayCardSlot } from './TodayCardSlot';
 import { TodayTasksCard } from './TodayTasksCard';
 import { useTodayScreen } from './useTodayScreen';
 import { WelcomeCard } from './WelcomeCard';
@@ -34,6 +33,8 @@ export function TodayPage() {
     );
   }
 
+  const visibleCards = s.todayLayout.filter((item) => item.visible);
+
   return (
     <section aria-labelledby="page-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -53,6 +54,8 @@ export function TodayPage() {
         <Toast
           tone={s.feedback.tone}
           message={s.feedback.text}
+          actionLabel={s.feedback.actionLabel}
+          onAction={s.feedback.onAction}
           onDismiss={() => s.setFeedback(null)}
         />
       ) : null}
@@ -62,12 +65,7 @@ export function TodayPage() {
       {s.showEveningBanner ? (
         <Card className="flex items-center justify-between gap-3 border-accent">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Moon
-              size={20}
-              strokeWidth={1.75}
-              className="text-accent shrink-0"
-              aria-hidden="true"
-            />
+            <Moon size={20} strokeWidth={1.75} className="text-accent shrink-0" aria-hidden="true" />
             <div className="min-w-0">
               <p className="text-sm font-semibold text-text">Review your day</p>
               <p className="text-xs text-text-muted">Carry pending tasks and plan tomorrow.</p>
@@ -79,26 +77,28 @@ export function TodayPage() {
         </Card>
       ) : null}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div className="lg:col-span-7 space-y-4">
-          <PomodoroCard
-            userId={userId}
-            todayMinutes={s.todayMinutes}
-            tasks={s.tasks}
-            resources={s.resources}
-            savingSession={s.loggingSession}
-            onLogSession={s.logSession}
-          />
-          <TodayTasksCard
-            tasks={s.tasks}
-            busy={s.updatingTask}
-            onToggleDone={(t) => void s.toggleTaskDone(t)}
-          />
+      {visibleCards.length > 0 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="lg:col-span-7 space-y-4">
+            {visibleCards.map((item) => (
+              <TodayCardSlot key={item.id} cardId={item.id} userId={userId} screen={s} />
+            ))}
+          </div>
+          <div className="lg:col-span-5">
+            <TodayTasksCard
+              tasks={s.plannedTasks}
+              busy={s.busyTask}
+              onToggleDone={(t) => void s.toggleTaskDone(t)}
+            />
+          </div>
         </div>
-        <div className="lg:col-span-5">
-          <TodaySidebarCards priorities={s.priorities} dueCount={s.dueCount} />
-        </div>
-      </div>
+      ) : (
+        <TodayTasksCard
+          tasks={s.plannedTasks}
+          busy={s.busyTask}
+          onToggleDone={(t) => void s.toggleTaskDone(t)}
+        />
+      )}
 
       <Card className="flex flex-wrap items-center justify-between gap-3 lg:hidden">
         <div className="flex items-center gap-2.5 min-w-0">

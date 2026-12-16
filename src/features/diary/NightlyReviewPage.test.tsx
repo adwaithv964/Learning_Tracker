@@ -70,20 +70,43 @@ describe('NightlyReviewPage', () => {
         status: 'todo',
         done_at: null,
         moved_from: null,
+        source: 'planned',
         sort: 0,
+        created_at: NOW,
+        updated_at: NOW,
+      },
+      {
+        id: 'q1',
+        user_id: UID,
+        plan_date: TODAY,
+        resource_id: null,
+        title: 'Spontaneous SQLi writeup',
+        planned_start: null,
+        planned_minutes: 25,
+        status: 'done',
+        done_at: NOW,
+        moved_from: null,
+        source: 'quick',
+        sort: 1,
         created_at: NOW,
         updated_at: NOW,
       },
     ];
   });
 
-  it('carries pending tasks to tomorrow and finishes review into /plan', async () => {
+  it('lists completed quick items under Also done today and carries only pending tasks to tomorrow', async () => {
     mockCarryOver.mockResolvedValue(undefined);
     mockUpsertPlan.mockResolvedValue({});
     renderReview();
 
+    expect(screen.getByRole('heading', { name: 'Also done today' })).toBeInTheDocument();
+    expect(screen.getByText('Spontaneous SQLi writeup')).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Carry all (1) to tomorrow' }));
     await waitFor(() => expect(mockCarryOver).toHaveBeenCalledTimes(1));
+    expect(mockCarryOver.mock.calls[0]?.[0]).toMatchObject({
+      originalIdsToMarkMoved: ['t1'],
+    });
 
     fireEvent.change(screen.getByLabelText('What I learned'), {
       target: { value: 'Union-based SQLi column counting' },

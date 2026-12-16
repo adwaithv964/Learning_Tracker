@@ -2,29 +2,50 @@ import { useEffect, useMemo, useState } from 'react';
 import { addDays, todayInTimezone } from '../../lib/date';
 import {
   useCreateStudySession,
+  useCreateTask,
   useDailyPlan,
   useDailyStats,
+  useDeleteTask,
   useDueCards,
   useResources,
   useSessionsByDate,
   useTasksByDate,
   useUpdateTask,
+  useUpdateUserSettings,
   useUserSettings,
   type CreateStudySessionInput,
   type Task,
 } from '../../lib/db';
-import { isEveningReviewWindow } from '../../lib/logic/pomodoro';
+import { clampPomodoroMinutes, isEveningReviewWindow } from '../../lib/logic/pomodoro';
+import { partitionTodayTasks } from '../../lib/logic/quickCapture';
 import { computeStreak } from '../../lib/logic/streak';
+import { resolveTodayLayout } from '../../lib/logic/todayLayout';
 import {
   dismissWelcome,
   hasDismissedWelcome,
   isFirstRunEmptyWorkspace,
 } from '../../lib/logic/welcome';
+import type { QuickCapturePayload } from './QuickCaptureCard';
+
+export interface TodayFeedback {
+  tone: 'success' | 'danger';
+  text: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
 
 export function useTodayScreen(userId: string) {
   const settingsQuery = useUserSettings(userId);
   const timezone = settingsQuery.data?.timezone ?? 'Asia/Kolkata';
   const cardLimit = settingsQuery.data?.daily_card_limit ?? 20;
+  const pomodoroMinutes =
+    settingsQuery.data?.pomodoro_minutes !== undefined
+      ? clampPomodoroMinutes(settingsQuery.data.pomodoro_minutes)
+      : undefined;
+  const todayLayout = useMemo(
+    () => resolveTodayLayout(settingsQuery.data?.today_layout),
+    [settingsQuery.data?.today_layout],
+  );
   const today = useMemo(() => todayInTimezone(timezone), [timezone]);
   const statsFrom = useMemo(() => addDays(today, -365), [today]);
 
@@ -35,12 +56,13 @@ export function useTodayScreen(userId: string) {
   const resourcesQuery = useResources(userId);
   const statsQuery = useDailyStats(userId, statsFrom, today);
 
+  const createTask = useCreateTask(userId);
   const updateTask = useUpdateTask(userId);
+  const deleteTask = useDeleteTask(userId);
   const createSession = useCreateStudySession(userId);
+  const updateSettings = useUpdateUserSettings(userId);
 
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(
-    null,
-  );
+  const [feedback, setFeedback] = useState<TodayFeedback | null>(null);
   const [welcomeDismissed, setWelcomeDismissed] = useState(() => hasDismissedWelcome(userId));
 
   useEffect(() => {
@@ -48,6 +70,7 @@ export function useTodayScreen(userId: string) {
   }, [userId]);
 
   const tasks = useMemo(() => tasksQuery.data ?? [], [tasksQuery.data]);
+  const { plannedTasks, quickTasks } = useMemo(() => partitionTodayTasks(tasks), [tasks]);
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
   const resources = useMemo(() => resourcesQuery.data ?? [], [resourcesQuery.data]);
   const todayMinutes = useMemo(() => sessions.reduce((sum, s) => sum + s.minutes, 0), [sessions]);
@@ -81,6 +104,21 @@ export function useTodayScreen(userId: string) {
     setWelcomeDismissed(true);
   };
 
+  const revertTaskToTodo = async (taskId: string) => {
+    setFeedback(null);
+    try {
+      await updateTask.mutateAsync({
+        id: taskId,
+        input: { status: 'todo', done_at: null },
+      });
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof Error ? err.message : 'Could not undo task.',
+      });
+    }
+  };
+
   const toggleTaskDone = async (task: Task) => {
     setFeedback(null);
     try {
@@ -92,10 +130,80 @@ export function useTodayScreen(userId: string) {
           done_at: nextDone ? new Date().toISOString() : null,
         },
       });
+      if (nextDone && task.source === 'quick') {
+        setFeedback({
+          tone: 'success',
+          text: `Marked "${task.title}" done.`,
+          actionLabel: 'Undo',
+          onAction: () => void revertTaskToTodo(task.id),
+        });
+      }
     } catch (err) {
       setFeedback({
         tone: 'danger',
         text: err instanceof Error ? err.message : 'Could not update task.',
+      });
+    }
+  };
+
+  const addQuickTask = async (payload: QuickCapturePayload): Promise<boolean> => {
+    setFeedback(null);
+    try {
+      const isDone = payload.mode === 'done';
+      await createTask.mutateAsync({
+        plan_date: today,
+        title: payload.title,
+        resource_id: payload.resource_id,
+        planned_minutes: payload.planned_minutes,
+        status: isDone ? 'done' : 'todo',
+        done_at: isDone ? new Date().toISOString() : null,
+        source: 'quick',
+        sort: tasks.length,
+      });
+      return true;
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof Error ? err.message : 'Could not save quick item.',
+      });
+      return false;
+    }
+  };
+
+  const editQuickTask = async (id: string, title: string): Promise<boolean> => {
+    setFeedback(null);
+    try {
+      await updateTask.mutateAsync({ id, input: { title } });
+      return true;
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof Error ? err.message : 'Could not update quick item.',
+      });
+      return false;
+    }
+  };
+
+  const deleteQuickTask = async (id: string): Promise<void> => {
+    setFeedback(null);
+    try {
+      await deleteTask.mutateAsync(id);
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof Error ? err.message : 'Could not delete quick item.',
+      });
+    }
+  };
+
+  const changePomodoroMinutes = async (minutes: number): Promise<void> => {
+    setFeedback(null);
+    try {
+      await updateSettings.mutateAsync({ pomodoro_minutes: minutes });
+    } catch (err) {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof Error ? err.message : 'Could not save Pomodoro length.',
       });
     }
   };
@@ -121,19 +229,27 @@ export function useTodayScreen(userId: string) {
     planQuery,
     tasksQuery,
     tasks,
+    plannedTasks,
+    quickTasks,
     resources,
     priorities: planQuery.data?.priorities ?? [],
     dueCount,
     todayMinutes,
+    pomodoroMinutes,
+    todayLayout,
     streak,
     showEveningBanner,
     showWelcomeCard,
     dismissWelcomeCard: handleDismissWelcome,
     feedback,
     setFeedback,
-    updatingTask: updateTask.isPending,
+    busyTask: updateTask.isPending || deleteTask.isPending,
     loggingSession: createSession.isPending,
     toggleTaskDone,
+    addQuickTask,
+    editQuickTask,
+    deleteQuickTask,
+    changePomodoroMinutes,
     logSession,
   };
 }

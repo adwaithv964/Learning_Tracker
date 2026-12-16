@@ -30,7 +30,7 @@ vi.mock('recharts', async (importOriginal) => {
 vi.mock('../../lib/db', () => ({
   useUserSettings: () => ({ data: { timezone: 'Asia/Kolkata' } }),
   useDailyStats: () => ({
-    data: [{ user_id: UID, day: TODAY, minutes: 50, tasks_done: 1, tasks_total: 2 }],
+    data: [{ user_id: UID, day: TODAY, minutes: 50, tasks_done: 3, tasks_total: 4, quick_done: 2 }],
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
@@ -81,12 +81,14 @@ describe('StatsPage', () => {
     ];
   });
 
-  it('displays streak, 30-day minutes, and derived today habit score', () => {
+  it('displays streak, 30-day minutes, unplanned wins, and derived today habit score', () => {
     renderStats();
 
     expect(screen.getAllByText('1d').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('50m')).toBeInTheDocument();
     expect(screen.getByText('5/10')).toBeInTheDocument();
+    expect(screen.getByText('Unplanned wins')).toBeInTheDocument();
+    expect(screen.getByText('1 planned · 2 this week')).toBeInTheDocument();
   });
 
   it('starts empty for new users and lets them load common habits or add their own', async () => {

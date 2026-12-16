@@ -9,12 +9,25 @@ export function parseRows<T>(schema: z.ZodType<T>, data: unknown): T[] {
 }
 
 export function normalizeDbError(error: unknown): Error {
-  if (error instanceof Error) return error;
-  if (typeof error === 'object' && error !== null && 'message' in error) {
-    const msg = String((error as { message: unknown }).message);
-    return new Error(msg);
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message: unknown }).message)
+        : 'Database request failed.';
+
+  if (
+    rawMessage.includes('schema cache') &&
+    (rawMessage.includes('pomodoro_minutes') ||
+      rawMessage.includes('today_layout') ||
+      rawMessage.includes('source'))
+  ) {
+    return new Error(
+      'Database update needed: run supabase/migrations/003_quick_capture.sql in Supabase SQL Editor.',
+    );
   }
-  return new Error('Database request failed.');
+
+  return error instanceof Error ? error : new Error(rawMessage);
 }
 
 export const pgTimeSchema = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Expected HH:MM time');

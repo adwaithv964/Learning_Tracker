@@ -46,6 +46,7 @@ export function planCarryOver(
       planned_minutes: task.planned_minutes,
       status: 'todo',
       moved_from: task.id,
+      source: 'planned',
       sort: nextSort,
     });
     nextSort += 1;

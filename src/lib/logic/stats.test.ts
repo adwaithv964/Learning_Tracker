@@ -10,6 +10,7 @@ import {
   computeDailyHabitScore,
   DEFAULT_HABITS,
   shiftMonth,
+  summarizeTaskProgress,
 } from './stats';
 
 const UID = '11111111-1111-4111-8111-111111111111';
@@ -131,5 +132,28 @@ describe('stats aggregation logic', () => {
 
     expect(shiftMonth('2024-03-15', -1)).toBe('2024-02-01');
     expect(shiftMonth('2026-12-10', 1)).toBe('2027-01-01');
+  });
+
+  it('summarizes planned vs unplanned wins across today, this week, and 30 days', () => {
+    const summary = summarizeTaskProgress(
+      [
+        { day: '2026-11-25', tasks_done: 3, quick_done: 1 },
+        { day: '2026-12-07', tasks_done: 2, quick_done: 1 },
+        { day: '2026-12-09', tasks_done: 4, quick_done: 2 },
+      ],
+      '2026-12-09', // Wednesday; week starts Monday 2026-12-07
+    );
+
+    expect(summary).toEqual({
+      todayDone: 4,
+      todayQuickDone: 2,
+      todayPlannedDone: 2,
+      weekDone: 6,
+      weekQuickDone: 3,
+      weekPlannedDone: 3,
+      days30Done: 9,
+      days30QuickDone: 4,
+      days30PlannedDone: 5,
+    });
   });
 });

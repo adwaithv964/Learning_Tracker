@@ -64,6 +64,7 @@ function buildDailyStats(db: Record<string, Row[]>): Row[] {
         tasks_done: dayTasks.filter((t) => t.status === 'done').length,
         tasks_total: dayTasks.filter((t) => ['done', 'todo', 'skipped'].includes(String(t.status)))
           .length,
+        quick_done: dayTasks.filter((t) => t.status === 'done' && t.source === 'quick').length,
       };
     });
 }
@@ -80,6 +81,8 @@ function withDefaults(table: string, input: Row): Row {
         plan_reminder: '21:30:00',
         review_reminder: '21:00:00',
         daily_card_limit: 20,
+        pomodoro_minutes: 25,
+        today_layout: null,
         created_at: now,
         ...base,
       };
@@ -125,6 +128,7 @@ function withDefaults(table: string, input: Row): Row {
         status: 'todo',
         done_at: null,
         moved_from: null,
+        source: 'planned',
         sort: 0,
         created_at: now,
         ...base,

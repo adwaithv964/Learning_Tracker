@@ -9,6 +9,7 @@ export const dailyStatSchema = z.object({
   minutes: z.number().int().min(0),
   tasks_done: z.number().int().min(0),
   tasks_total: z.number().int().min(0),
+  quick_done: z.number().int().min(0).default(0),
 });
 
 export type DailyStat = z.infer<typeof dailyStatSchema>;

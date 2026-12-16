@@ -7,6 +7,18 @@ LearnFlow deploys to Cloudflare Pages as project **`learnflow`** (`https://learn
 
 ---
 
+## 0. Current Release Steps (Quick Capture, Flexible Pomodoro & Today Layout)
+
+Apply the database migration **before** deploying the updated frontend bundle:
+
+1. Open Supabase Dashboard -> **SQL Editor** (or run `supabase db push` if CLI-linked) and execute `supabase/migrations/003_quick_capture.sql` and `supabase/migrations/004_fix_tasks_rls_recursion.sql`.
+2. Confirm `tasks.source`, `user_settings.pomodoro_minutes`, `user_settings.today_layout`, and `v_daily_stats.quick_done` exist in Supabase.
+3. Run local verification (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`) and preview checks (`pnpm preview`).
+4. Deploy to production (`pnpm run deploy`) so `https://learnflow-v9f.pages.dev` updates on the same URL.
+5. Verify the PWA update toast ("A new version is available" with **Reload**) appears on an already-open tab or installed phone PWA.
+
+---
+
 ## 1. Test Locally
 
 1. Start the local dev server:

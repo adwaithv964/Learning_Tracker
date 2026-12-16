@@ -17,7 +17,7 @@ export function ReviewTaskRow({ task, busy, onToggleDone, onCarry, onSkip }: Rev
     <div className="py-2 flex flex-wrap items-center justify-between gap-2">
       <Checkbox
         label={task.title}
-        description={`${task.planned_minutes} min`}
+        description={task.source === 'quick' ? 'Quick item' : `${task.planned_minutes} min`}
         checked={isDone}
         disabled={busy || task.status === 'moved' || task.status === 'skipped'}
         onChange={() => onToggleDone(task)}

@@ -27,6 +27,7 @@ export default defineConfig({
         'offline.html',
       ],
       manifest: {
+        id: '/today',
         name: 'LearnFlow',
         short_name: 'LearnFlow',
         description:

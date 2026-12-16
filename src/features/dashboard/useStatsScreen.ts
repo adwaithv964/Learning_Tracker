@@ -20,6 +20,7 @@ import {
   buildWeeklyCardsReviewedSeries,
   buildWeeklyTasksRateSeries,
   shiftMonth,
+  summarizeTaskProgress,
 } from '../../lib/logic/stats';
 import { computeStreak } from '../../lib/logic/streak';
 
@@ -79,6 +80,10 @@ export function useStatsScreen(userId: string) {
     [habits, habitLogs, monthStart, monthEnd],
   );
   const todayScore = habitScores.find((p) => p.day === today)?.score ?? 0;
+  const taskProgress = useMemo(
+    () => summarizeTaskProgress(dailyStats, today),
+    [dailyStats, today],
+  );
 
   const toggleHabit = async (habitId: string, logDate: IsoDate, done: boolean) => {
     setErrorMsg(null);
@@ -134,6 +139,7 @@ export function useStatsScreen(userId: string) {
     streak,
     minutes30d,
     todayScore,
+    taskProgress,
     dailyMinutes,
     weeklyTasks,
     topResources,

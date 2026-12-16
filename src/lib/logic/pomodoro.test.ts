@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BREAK_MINUTES,
+  clampPomodoroMinutes,
   completeIfExpired,
   createInitialPomodoroState,
   FOCUS_MINUTES,
@@ -9,6 +10,7 @@ import {
   isEveningReviewWindow,
   pausePomodoro,
   resetPomodoro,
+  setPomodoroFocusMinutes,
   startPomodoro,
 } from './pomodoro';
 
@@ -58,5 +60,27 @@ describe('pomodoro timer logic', () => {
     // 14:29 UTC = 19:59 IST; 14:30 UTC = 20:00 IST
     expect(isEveningReviewWindow('Asia/Kolkata', new Date('2026-12-07T14:29:00Z'))).toBe(false);
     expect(isEveningReviewWindow('Asia/Kolkata', new Date('2026-12-07T14:30:00Z'))).toBe(true);
+  });
+
+  it('supports 5-60 min focus lengths in 5-min steps, logs selected minutes, and blocks changes while running', () => {
+    expect(clampPomodoroMinutes(2)).toBe(5);
+    expect(clampPomodoroMinutes(43)).toBe(45);
+    expect(clampPomodoroMinutes(90)).toBe(60);
+
+    const custom = setPomodoroFocusMinutes(createInitialPomodoroState(), 45);
+    expect(custom.focusMinutes).toBe(45);
+    expect(custom.remainingMs).toBe(45 * 60_000);
+
+    const t0 = 2_000_000;
+    const running = startPomodoro(custom, t0);
+    // Cannot change duration while running
+    const unchanged = setPomodoroFocusMinutes(running, 15);
+    expect(unchanged.focusMinutes).toBe(45);
+    expect(unchanged.status).toBe('running');
+
+    // Completing 45m focus logs 45m
+    const done = completeIfExpired(running, t0 + 45 * 60_000);
+    expect(done.completedFocusMinutes).toBe(45);
+    expect(done.nextState.focusMinutes).toBe(45);
   });
 });

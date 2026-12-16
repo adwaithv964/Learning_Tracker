@@ -118,12 +118,20 @@ describe('UI kit components', () => {
           actionLabel="Plan tomorrow"
           onAction={onAction}
         />
-        <Toast message="Saved" tone="success" onDismiss={onDismiss} />
+        <Toast
+          message="Saved"
+          tone="success"
+          actionLabel="Undo"
+          onAction={onAction}
+          onDismiss={onDismiss}
+        />
       </>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Plan tomorrow' }));
     expect(onAction).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onAction).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });

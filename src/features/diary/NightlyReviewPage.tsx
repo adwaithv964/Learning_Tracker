@@ -1,5 +1,5 @@
 import { CheckSquare } from 'lucide-react';
-import { Button, Card, EmptyState, Skeleton, Toast } from '../../components/ui';
+import { Button, Card, Checkbox, Chip, EmptyState, Skeleton, Toast } from '../../components/ui';
 import { formatDisplayDate } from '../../lib/date';
 import { useAuth } from '../auth/authContext';
 import { DiaryFieldsCard } from './DiaryFieldsCard';
@@ -62,23 +62,47 @@ export function NightlyReviewPage() {
             </Button>
           ) : null}
         </div>
-        {s.tasks.length === 0 ? (
-          <EmptyState icon={CheckSquare} message="No tasks scheduled for today." />
+        {s.reviewTasks.length === 0 ? (
+          <EmptyState icon={CheckSquare} message="No planned tasks scheduled for today." />
         ) : (
           <div className="divide-y divide-border">
-            {s.tasks.map((task) => (
+            {s.reviewTasks.map((task) => (
               <ReviewTaskRow
                 key={task.id}
                 task={task}
                 busy={s.isBusy}
-                onToggleDone={s.handleToggleDone}
+                onToggleDone={(t) => void s.handleToggleDone(t)}
                 onCarry={(t) => void s.handleCarry(new Set([t.id]))}
-                onSkip={s.handleSkip}
+                onSkip={(t) => void s.handleSkip(t)}
               />
             ))}
           </div>
         )}
       </Card>
+
+      {s.alsoDoneToday.length > 0 ? (
+        <Card className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-text">Also done today</h2>
+            <Chip tone="success">{s.alsoDoneToday.length}</Chip>
+          </div>
+          <div className="divide-y divide-border">
+            {s.alsoDoneToday.map((task) => (
+              <div key={task.id} className="py-1.5 flex items-center justify-between gap-2">
+                <Checkbox
+                  label={task.title}
+                  description={task.planned_minutes !== 25 ? `${task.planned_minutes} min` : undefined}
+                  checked
+                  disabled={s.isBusy}
+                  onChange={() => void s.handleToggleDone(task)}
+                  className="flex-1 min-w-0"
+                />
+                <Chip>Quick</Chip>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
 
       <DiaryFieldsCard draft={s.draft} onChange={s.setDraft} />
 

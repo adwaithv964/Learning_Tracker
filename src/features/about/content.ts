@@ -361,9 +361,9 @@ export const INSTALL_GUIDE: {
     {
       platform: 'Android (Chrome)',
       steps: [
-        'Open LearnFlow in Chrome on your Android phone.',
+        'Open LearnFlow in Google Chrome on your Android phone (other browsers like Brave only create a shortcut without App Info or Uninstall).',
         'Tap the three-dot menu at the top right.',
-        'Tap "Install app" or "Add to Home screen", then confirm.',
+        'Tap "Add to Home screen" -> "Install" (or "Install app"), then confirm.',
       ],
     },
     {
