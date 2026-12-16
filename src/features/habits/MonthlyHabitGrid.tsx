@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { Button, Card, IconButton, Input, TickCell } from '../../components/ui';
+import { useEffect, useRef } from 'react';
+import { Card, TickCell } from '../../components/ui';
 import { daysInRange, endOfMonth, startOfMonth, type IsoDate } from '../../lib/date';
 import type { Habit, HabitLog } from '../../lib/db';
 import { HabitEmptySetup } from './HabitEmptySetup';
+import { HabitGridHeader } from './HabitGridHeader';
 
 export interface MonthlyHabitGridProps {
   monthAnchor: IsoDate;
@@ -18,15 +18,6 @@ export interface MonthlyHabitGridProps {
   onLoadCommonHabits: () => Promise<void>;
 }
 
-function formatMonthLabel(monthAnchor: IsoDate): string {
-  const [y, m] = monthAnchor.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(y, m - 1, 1)));
-}
-
 export function MonthlyHabitGrid({
   monthAnchor,
   today,
@@ -39,64 +30,41 @@ export function MonthlyHabitGrid({
   onAddHabit,
   onLoadCommonHabits,
 }: MonthlyHabitGridProps) {
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newHabitName, setNewHabitName] = useState('');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const habitHeaderRef = useRef<HTMLTableCellElement>(null);
+  const todayHeaderRef = useRef<HTMLTableCellElement>(null);
+
   const activeHabits = habits.filter((h) => !h.archived);
   const days = daysInRange(startOfMonth(monthAnchor), endOfMonth(monthAnchor));
   const doneSet = new Set(logs.filter((l) => l.done).map((l) => `${l.habit_id}:${l.log_date}`));
+  const includesToday = days.includes(today);
 
-  const handleInlineAdd = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = newHabitName.trim();
-    if (!trimmed) return;
-    await onAddHabit(trimmed);
-    setNewHabitName('');
-    setShowAddForm(false);
-  };
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container) return;
+    if (!includesToday || !todayHeaderRef.current || !habitHeaderRef.current) {
+      container.scrollLeft = 0;
+      return;
+    }
+    const habitWidth = habitHeaderRef.current.offsetWidth;
+    const todayLeft = todayHeaderRef.current.offsetLeft;
+    const todayWidth = todayHeaderRef.current.offsetWidth;
+    if (todayLeft + todayWidth > container.clientWidth) {
+      container.scrollLeft = Math.max(0, todayLeft - habitWidth);
+    } else {
+      container.scrollLeft = 0;
+    }
+  }, [includesToday, monthAnchor, today, activeHabits.length]);
 
   return (
     <Card className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-text">Monthly habit grid</h2>
-        <div className="flex items-center gap-1">
-          {activeHabits.length > 0 ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowAddForm((open) => !open)}
-              aria-expanded={showAddForm}
-            >
-              <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>Add</span>
-            </Button>
-          ) : null}
-          <IconButton label="Previous month" onClick={() => onShiftMonth(-1)}>
-            <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
-          </IconButton>
-          <span className="text-xs font-medium text-text min-w-[110px] text-center">
-            {formatMonthLabel(monthAnchor)}
-          </span>
-          <IconButton label="Next month" onClick={() => onShiftMonth(1)}>
-            <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" />
-          </IconButton>
-        </div>
-      </div>
-
-      {showAddForm && activeHabits.length > 0 ? (
-        <form onSubmit={handleInlineAdd} className="flex items-end gap-2">
-          <div className="flex-1">
-            <Input
-              label="New habit"
-              value={newHabitName}
-              onChange={(e) => setNewHabitName(e.target.value)}
-              placeholder="e.g. Read 10 pages"
-            />
-          </div>
-          <Button type="submit" variant="secondary" disabled={savingHabit || !newHabitName.trim()}>
-            Add habit
-          </Button>
-        </form>
-      ) : null}
+      <HabitGridHeader
+        monthAnchor={monthAnchor}
+        hasActiveHabits={activeHabits.length > 0}
+        savingHabit={savingHabit}
+        onShiftMonth={onShiftMonth}
+        onAddHabit={onAddHabit}
+      />
 
       {activeHabits.length === 0 ? (
         <HabitEmptySetup
@@ -106,11 +74,14 @@ export function MonthlyHabitGrid({
           onLoadCommonHabits={onLoadCommonHabits}
         />
       ) : (
-        <div className="overflow-x-auto -mx-4 px-4">
+        <div ref={scrollRef} className="overflow-x-auto">
           <table className="border-collapse text-xs">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 bg-surface text-left font-medium text-text-muted pr-3 py-2 min-w-[140px]">
+                <th
+                  ref={habitHeaderRef}
+                  className="sticky left-0 z-10 bg-surface text-left font-medium text-text-muted pr-3 py-2 min-w-[140px]"
+                >
                   Habit
                 </th>
                 {days.map((day) => {
@@ -118,6 +89,7 @@ export function MonthlyHabitGrid({
                   return (
                     <th
                       key={day}
+                      ref={isToday ? todayHeaderRef : undefined}
                       className={`text-center font-medium py-2 px-0.5 min-w-[44px] ${
                         isToday ? 'text-accent font-semibold' : 'text-text-muted'
                       }`}
